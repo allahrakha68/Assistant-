@@ -1,246 +1,830 @@
 <!DOCTYPE html>
-<html lang="ur">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dr Shahzada AI Assistant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Stonic AI - Holographic Voice & Visual Assistant</title>
   <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    :root {
+      --bg-dark: #060911;
+      --panel-bg: #0c1220;
+      --panel-border: rgba(56, 189, 248, 0.25);
+      --cyan: #38bdf8;
+      --cyan-glow: rgba(56, 189, 248, 0.65);
+      --green: #22c55e;
+      --red: #ef4444;
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
     body {
-      margin: 0; background: #0f172a; color: #f8fafc;
-      display: flex; flex-direction: column; height: 100dvh;
+      background: radial-gradient(circle at 50% 15%, #0f1b33 0%, var(--bg-dark) 75%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      overflow-x: hidden;
     }
-    header {
-      padding: 12px; background: #1e293b; text-align: center;
-      border-bottom: 1px solid #334155;
+
+    .app-shell {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
-    header h2 { margin: 0 0 8px 0; font-size: 1.15rem; }
-    .controls {
-      display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+
+    /* Top Navigation Bar */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: rgba(12, 18, 32, 0.85);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      backdrop-filter: blur(10px);
     }
-    input, select, button {
-      padding: 9px 12px; border-radius: 8px; border: 1px solid #475569;
-      background: #0f172a; color: #fff; font-size: 0.9rem;
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
-    button { background: #2563eb; border: none; cursor: pointer; font-weight: bold; }
-    button:hover { background: #1d4ed8; }
-    #chatBox {
-      flex: 1; overflow-y: auto; padding: 15px;
-      display: flex; flex-direction: column; gap: 12px;
+
+    .mode-pills {
+      display: flex;
+      background: #060911;
+      border-radius: 999px;
+      padding: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
-    .msg {
-      max-width: 84%; padding: 12px 16px; border-radius: 14px;
-      line-height: 1.5; font-size: 1rem; word-wrap: break-word;
+
+    .pill-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
     }
-    .user { align-self: flex-end; background: #2563eb; }
-    .ai { align-self: flex-start; background: #1e293b; border: 1px solid #334155; }
-    .speak-btn {
-      margin-top: 8px; padding: 4px 10px; font-size: 0.8rem;
-      background: #334155; color: #e2e8f0; border-radius: 6px; display: inline-block;
+
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
     }
-    footer {
-      padding: 10px; background: #1e293b; display: flex; gap: 8px;
-      border-top: 1px solid #334155;
+
+    .icon-btn {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid var(--panel-border);
+      color: var(--cyan);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
     }
-    #textInput { flex: 1; min-width: 0; }
-    #micBtn { background: #10b981; font-size: 1.1rem; }
-    #micBtn.listening { background: #ef4444; animation: pulse 1s infinite; }
-    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+    /* Holographic Core Section */
+    .holo-stage {
+      position: relative;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 16px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+      box-shadow: inset 0 0 40px rgba(56, 189, 248, 0.08);
+    }
+
+    .circuit-layout {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .circuit-svg {
+      width: 85px;
+      height: 170px;
+      flex-shrink: 0;
+    }
+
+    /* Chamfered Hologram Frame */
+    .avatar-frame {
+      width: 205px;
+      height: 205px;
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.35), rgba(6, 14, 28, 0.95) 75%);
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 30px rgba(56, 189, 248, 0.25);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .avatar-frame.listening {
+      border-color: #22c55e;
+      box-shadow: 0 0 35px rgba(34, 197, 94, 0.45);
+    }
+
+    .avatar-frame.thinking {
+      border-color: #38bdf8;
+      animation: pulseFrame 1.2s infinite alternate;
+    }
+
+    .avatar-frame.speaking {
+      border-color: #a855f7;
+      box-shadow: 0 0 40px rgba(168, 85, 247, 0.5);
+    }
+
+    @keyframes pulseFrame {
+      from { transform: scale(0.99); box-shadow: 0 0 20px rgba(56, 189, 248, 0.3); }
+      to { transform: scale(1.02); box-shadow: 0 0 45px rgba(56, 189, 248, 0.7); }
+    }
+
+    /* Glowing Silhouette SVG */
+    .holo-silhouette {
+      width: 155px;
+      height: 175px;
+      filter: drop-shadow(0 0 14px #38bdf8) drop-shadow(0 0 28px rgba(56, 189, 248, 0.8));
+      animation: floatHolo 3.2s ease-in-out infinite;
+    }
+
+    @keyframes floatHolo {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    /* Voice Status Pill */
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(6, 9, 17, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: #e2e8f0;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .mic-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: var(--cyan);
+      color: #04101f;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.2s;
+    }
+
+    .mic-btn.active {
+      background: var(--red);
+      color: #fff;
+      animation: pingMic 1s infinite;
+    }
+
+    @keyframes pingMic {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      100% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+
+    .wave-bars {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 14px;
+    }
+
+    .wave-bars span {
+      width: 2.5px;
+      height: 5px;
+      background: var(--cyan);
+      border-radius: 2px;
+      transition: height 0.15s;
+    }
+
+    .active-wave span {
+      animation: eqWave 0.6s infinite alternate;
+    }
+    .active-wave span:nth-child(2) { animation-delay: 0.15s; }
+    .active-wave span:nth-child(3) { animation-delay: 0.3s; }
+    .active-wave span:nth-child(4) { animation-delay: 0.45s; }
+
+    @keyframes eqWave {
+      from { height: 4px; }
+      to { height: 14px; }
+    }
+
+    /* Visual Hub Panel */
+    .visual-hub {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hub-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      padding-bottom: 8px;
+    }
+
+    .hub-tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .hub-tab {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+    }
+
+    .hub-tab.active {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: var(--cyan);
+    }
+
+    .hub-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .hub-sub {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: -6px;
+    }
+
+    .prompt-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .prompt-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 9px 12px;
+      border-radius: 10px;
+      color: #e2e8f0;
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .prompt-item:hover {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .prompt-num {
+      color: var(--cyan);
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    /* Live Blueprint Canvas */
+    .canvas-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      background: #050811;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .canvas-box.visible {
+      display: flex;
+    }
+
+    canvas#blueprintCanvas {
+      width: 100%;
+      height: 190px;
+      background-image: linear-gradient(rgba(56, 189, 248, 0.07) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(56, 189, 248, 0.07) 1px, transparent 1px);
+      background-size: 18px 18px;
+      border-radius: 8px;
+    }
+
+    .ai-caption {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      background: rgba(56, 189, 248, 0.08);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border-left: 3px solid var(--cyan);
+    }
+
+    /* Text Input Bar */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .input-row input {
+      flex: 1;
+      background: #060911;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .input-row input:focus {
+      border-color: var(--cyan);
+    }
+
+    .send-btn {
+      background: var(--cyan);
+      color: #04101f;
+      border: none;
+      border-radius: 10px;
+      padding: 0 14px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Settings Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      background: #0c1220;
+      border: 1px solid var(--cyan);
+      border-radius: 16px;
+      padding: 18px;
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-card label { font-size: 12px; color: var(--text-dim); }
+    .modal-card input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: #060911;
+      color: #fff;
+      margin-top: 4px;
+    }
   </style>
 </head>
 <body>
 
-  <header>
-    <h2>🎙️ Dr Shahzada AI Assistant</h2>
-    <div class="controls">
-      <input type="password" id="apiKey" placeholder="اپنی Gemini API Key یہاں پیسٹ کریں" />
-      <select id="langSelect">
-        <option value="ur-PK">اردو (Urdu)</option>
-        <option value="en-US">English</option>
-      </select>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <div class="top-bar">
+      <div class="brand-title"><span>◈</span> <span id="brandTitleText">StonicAI</span></div>
+      <div class="mode-pills">
+        <button class="pill-btn active" onclick="setTheme('new', this)">• new</button>
+        <button class="pill-btn" onclick="setTheme('classic', this)">• classic</button>
+      </div>
+      <button class="icon-btn" onclick="openSettings()" title="Settings">⚙️</button>
     </div>
-  </header>
 
-  <div id="chatBox">
-    <div class="msg ai">السلام علیکم! میں نور ہوں، آپ کا ذاتی وائس اسسٹنٹ۔ مائیک دبا کر بات شروع کریں۔</div>
+    <!-- Hologram & Circuit Stage -->
+    <div class="holo-stage">
+      <div class="circuit-layout">
+        <!-- Left Circuit Traces -->
+        <svg class="circuit-svg" viewBox="0 0 90 180">
+          <!-- Blue Node -->
+          <rect x="4" y="20" width="16" height="16" rx="4" fill="#38bdf8" opacity="0.85"/>
+          <path d="M20 28 H52 L66 48 H90" stroke="#38bdf8" stroke-width="2" fill="none"/>
+          <!-- Green Node -->
+          <rect x="4" y="78" width="16" height="16" rx="4" fill="#22c55e" opacity="0.85"/>
+          <path d="M20 86 H90" stroke="#22c55e" stroke-width="2" fill="none"/>
+          <!-- Red Node -->
+          <rect x="4" y="136" width="16" height="16" rx="4" fill="#ef4444" opacity="0.85"/>
+          <path d="M20 144 H52 L66 124 H90" stroke="#ef4444" stroke-width="2" fill="none"/>
+          <!-- Glowing Pulses -->
+          <circle cx="66" cy="48" r="3" fill="#fff"/>
+          <circle cx="55" cy="86" r="3" fill="#fff"/>
+          <circle cx="66" cy="124" r="3" fill="#fff"/>
+        </svg>
+
+        <!-- Glowing Avatar Box -->
+        <div class="avatar-frame" id="avatarFrame">
+          <svg class="holo-silhouette" viewBox="0 0 200 220">
+            <defs>
+              <radialGradient id="holoGrad" cx="50%" cy="40%" r="55%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+                <stop offset="45%" stop-color="#7dd3fc" stop-opacity="0.85"/>
+                <stop offset="100%" stop-color="#0284c7" stop-opacity="0.15"/>
+              </radialGradient>
+            </defs>
+            <!-- Flowing Hologram Hair & Shoulders -->
+            <path d="M100 22 C65 22, 48 55, 42 95 C38 122, 22 142, 34 152 C48 162, 62 145, 68 135 C52 155, 40 178, 52 195 L152 195 C162 175, 148 152, 134 134 C142 142, 158 148, 162 135 C166 118, 148 92, 144 65 C140 38, 122 22, 100 22 Z" fill="url(#holoGrad)"/>
+            <!-- Glowing Face Core -->
+            <ellipse cx="106" cy="76" rx="22" ry="27" fill="#ffffff" opacity="0.9"/>
+            <!-- Energy Particles -->
+            <circle cx="55" cy="45" r="2" fill="#bae6fd"/>
+            <circle cx="155" cy="60" r="2.5" fill="#bae6fd"/>
+            <circle cx="145" cy="165" r="2" fill="#7dd3fc"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Voice Status Bar -->
+      <div class="status-pill">
+        <button class="mic-btn" id="micBtn" onclick="toggleVoice()" title="Tap to Speak">🎙️</button>
+        <div class="wave-bars" id="waveBars">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <span id="statusText">love is ready</span>
+        <span style="color:#64748b; cursor:pointer;" onclick="stopAll()" title="Stop">⏻</span>
+      </div>
+    </div>
+
+    <!-- Visual Hub Section -->
+    <div class="visual-hub">
+      <div class="hub-header">
+        <div class="hub-tabs">
+          <button class="hub-tab active" id="tabHub" onclick="switchHubTab('hub')">🌐 Visual Hub</button>
+          <button class="hub-tab" id="tabGesture" onclick="switchHubTab('gesture')">✋ Gesture</button>
+        </div>
+        <button class="icon-btn" onclick="resetHub()" title="Reset View">↺</button>
+      </div>
+
+      <div id="hubPromptsView">
+        <div class="hub-title">What do you want to see?</div>
+        <div class="hub-sub" style="margin-top:4px; margin-bottom:10px;">Ask out loud or tap below. <span id="inlineName">Stonic</span> draws it as it explains.</div>
+
+        <div class="prompt-list">
+          <button class="prompt-item" onclick="runVisualCommand('starship')">
+            <span class="prompt-num">01</span> Draw a SpaceX Starship blueprint
+          </button>
+          <button class="prompt-item" onclick="runVisualCommand('blackhole')">
+            <span class="prompt-num">02</span> Show how a black hole bends light
+          </button>
+          <button class="prompt-item" onclick="runVisualCommand('reactor')">
+            <span class="prompt-num">03</span> Look inside a fusion reactor
+          </button>
+          <button class="prompt-item" onclick="runVisualCommand('mars')">
+            <span class="prompt-num">04</span> Plan a crewed mission to Mars
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Blueprint Drawing Area -->
+      <div class="canvas-box" id="canvasBox">
+        <canvas id="blueprintCanvas" width="460" height="190"></canvas>
+        <div class="ai-caption" id="aiCaption">Initializing visual blueprint...</div>
+      </div>
+
+      <!-- Manual Ask Input -->
+      <div class="input-row">
+        <input type="text" id="userInput" placeholder="Ask anything or say 'Draw a rocket'..." onkeydown="if(event.key==='Enter') handleTextAsk()" />
+        <button class="send-btn" onclick="handleTextAsk()">Ask</button>
+      </div>
+    </div>
   </div>
 
-  <footer>
-    <button id="micBtn" title="بولیں">🎤</button>
-    <input type="text" id="textInput" placeholder="یہاں لکھیں یا مائیک دبائیں..." />
-    <button id="sendBtn">بھیجیں</button>
-  </footer>
+  <!-- Settings Modal -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-card">
+      <h3 style="color:var(--cyan); font-size:16px;">Assistant Settings</h3>
+      <div>
+        <label>Assistant Name (e.g., love, Stonic, Shahzada)</label>
+        <input type="text" id="nameInput" value="love" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="pill-btn" onclick="closeSettings()">Cancel</button>
+        <button class="send-btn" style="padding:7px 14px;" onclick="saveSettings()">Save</button>
+      </div>
+    </div>
+  </div>
 
   <script>
-    const apiKeyInput = document.getElementById('apiKey');
-    const langSelect = document.getElementById('langSelect');
-    const chatBox = document.getElementById('chatBox');
-    const textInput = document.getElementById('textInput');
+    let assistantName = localStorage.getItem('holo_ai_name') || 'love';
+    let recognition = null;
+    let isListening = false;
+
+    const frame = document.getElementById('avatarFrame');
+    const statusText = document.getElementById('statusText');
+    const waveBars = document.getElementById('waveBars');
     const micBtn = document.getElementById('micBtn');
-    const sendBtn = document.getElementById('sendBtn');
+    const canvasBox = document.getElementById('canvasBox');
+    const hubPromptsView = document.getElementById('hubPromptsView');
+    const aiCaption = document.getElementById('aiCaption');
+    const canvas = document.getElementById('blueprintCanvas');
+    const ctx = canvas.getContext('2d');
 
-    // یہاں اپنا پسندیدہ نام اور تعارف تبدیل کر سکتے ہیں
-    const ASSISTANT_IDENTITY_UR = 'آپ کا نام "نور" ہے اور آپ ڈاکٹر شہزادہ (Dr. Shahzada) کے ذاتی AI وائس اسسٹنٹ ہیں۔ جب کوئی آپ کا نام یا تعارف پوچھے تو خوش اخلاقی سے بتائیں کہ میرا نام نور ہے اور میں ڈاکٹر شہزادہ کا پرسنل اسسٹنٹ ہوں، ہر کام میں مدد کے لیے حاضر ہوں۔';
-    const ASSISTANT_IDENTITY_EN = 'Your name is "Noor" and you are Dr. Shahzada\'s personal AI voice assistant. When asked your name or introduction, politely introduce yourself as Noor, Dr. Shahzada\'s personal assistant.';
+    function updateNameUI() {
+      statusText.textContent = `${assistantName} is ready`;
+      document.getElementById('inlineName').textContent = assistantName;
+      document.getElementById('nameInput').value = assistantName;
+    }
+    updateNameUI();
 
-    apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
-    apiKeyInput.addEventListener('input', () => {
-      localStorage.setItem('gemini_api_key', apiKeyInput.value.trim());
-    });
-
-    function unlockAudio() {
-      if ('speechSynthesis' in window) {
-        const silent = new SpeechSynthesisUtterance('');
-        window.speechSynthesis.speak(silent);
+    function setState(state, customMsg) {
+      frame.className = 'avatar-frame ' + (state || '');
+      waveBars.className = 'wave-bars ' + (state ? 'active-wave' : '');
+      if (customMsg) {
+        statusText.textContent = customMsg;
+      } else if (state === 'listening') {
+        statusText.textContent = `${assistantName} is listening...`;
+      } else if (state === 'thinking') {
+        statusText.textContent = `${assistantName} is thinking...`;
+      } else if (state === 'speaking') {
+        statusText.textContent = `${assistantName} is explaining...`;
+      } else {
+        statusText.textContent = `${assistantName} is ready`;
       }
     }
 
-    function speak(text) {
+    function speakText(text) {
       if (!('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      const voices = window.speechSynthesis.getVoices();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.02;
+      utter.pitch = 1.05;
+      utter.onstart = () => setState('speaking');
+      utter.onend = () => setState('');
+      window.speechSynthesis.speak(utter);
+    }
 
-      if (langSelect.value === 'ur-PK') {
-        const urVoice = voices.find(v => v.lang.toLowerCase().includes('ur')) ||
-                        voices.find(v => v.lang.toLowerCase().includes('hi'));
-        if (urVoice) utterance.voice = urVoice;
-        utterance.lang = urVoice ? urVoice.lang : 'ur-PK';
+    function stopAll() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (recognition && isListening) recognition.stop();
+      setState('');
+    }
+
+    function resetHub() {
+      canvasBox.classList.remove('visible');
+      hubPromptsView.style.display = 'block';
+      stopAll();
+    }
+
+    function switchHubTab(tab) {
+      document.getElementById('tabHub').classList.toggle('active', tab === 'hub');
+      document.getElementById('tabGesture').classList.toggle('active', tab === 'gesture');
+      if (tab === 'gesture') {
+        runVisualCommand('gesture');
       } else {
-        utterance.lang = 'en-US';
+        resetHub();
       }
-
-      utterance.rate = 1;
-      window.speechSynthesis.speak(utterance);
     }
 
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    function setTheme(mode, btn) {
+      document.querySelectorAll('.mode-pills .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.documentElement.style.setProperty('--cyan', mode === 'classic' ? '#a855f7' : '#38bdf8');
     }
 
-    function addMessage(text, sender) {
-      const div = document.createElement('div');
-      div.className = `msg ${sender}`;
-      div.dir = /[\u0600-\u06FF]/.test(text) ? 'rtl' : 'ltr';
+    // Blueprint Drawing Engine
+    function drawBlueprint(type, customLabel) {
+      hubPromptsView.style.display = 'none';
+      canvasBox.classList.add('visible');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.font = '11px monospace';
 
-      const p = document.createElement('div');
-      p.textContent = text;
-      div.appendChild(p);
-
-      if (sender === 'ai') {
-        const btn = document.createElement('button');
-        btn.className = 'speak-btn';
-        btn.textContent = '🔊 آواز سنیں';
-        btn.onclick = () => speak(text);
-        div.appendChild(btn);
-      }
-
-      chatBox.appendChild(div);
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
-
-    async function callGemini(modelName, key, fullPrompt) {
-      const cleanModel = modelName.replace('models/', '');
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${cleanModel}:generateContent?key=${encodeURIComponent(key)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: fullPrompt }] }]
-          })
+      if (type === 'starship') {
+        // Rocket schematic
+        ctx.beginPath();
+        ctx.moveTo(230, 18);
+        ctx.quadraticCurveTo(260, 55, 260, 150);
+        ctx.lineTo(200, 150);
+        ctx.quadraticCurveTo(200, 55, 230, 18);
+        ctx.stroke();
+        // Fins
+        ctx.beginPath();
+        ctx.moveTo(200, 125); ctx.lineTo(175, 158); ctx.lineTo(200, 150);
+        ctx.moveTo(260, 125); ctx.lineTo(285, 158); ctx.lineTo(260, 150);
+        ctx.stroke();
+        // Labels
+        ctx.fillText('PAYLOAD BAY', 280, 55);
+        ctx.fillText('LOX / CH4 TANKS', 280, 100);
+        ctx.fillText('RAPTOR ENGINES x6', 280, 145);
+      } else if (type === 'blackhole') {
+        // Accretion disk & event horizon
+        ctx.beginPath();
+        ctx.ellipse(230, 95, 110, 26, -0.2, 0, Math.PI * 2);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(230, 95, 32, 0, Math.PI * 2);
+        ctx.fillStyle = '#020617';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText('EVENT HORIZON', 275, 65);
+        ctx.fillText('GRAVITATIONAL LENSING', 275, 130);
+      } else if (type === 'reactor') {
+        // Tokamak torus rings
+        for (let r = 25; r <= 75; r += 25) {
+          ctx.beginPath();
+          ctx.ellipse(230, 95, r * 1.6, r * 0.85, 0, 0, Math.PI * 2);
+          ctx.stroke();
         }
-      );
-      return await res.json();
-    }
+        ctx.fillText('PLASMA CORE: 150M °C', 20, 30);
+        ctx.fillText('MAGNETIC CONFINEMENT', 290, 165);
+      } else if (type === 'mars') {
+        // Earth to Mars trajectory
+        ctx.beginPath();
+        ctx.arc(90, 130, 18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillText('EARTH', 72, 162);
 
-    async function askAI(prompt) {
-      const key = apiKeyInput.value.replace(/\s+/g, '');
-      if (!key) {
-        alert('براہ کرم پہلے اوپر اپنی Gemini API Key درج کریں!');
-        return;
-      }
-      localStorage.setItem('gemini_api_key', key);
+        ctx.beginPath();
+        ctx.arc(370, 55, 14, 0, Math.PI * 2);
+        ctx.strokeStyle = '#ef4444';
+        ctx.stroke();
+        ctx.fillText('MARS', 355, 84);
 
-      addMessage(prompt, 'user');
-      textInput.value = '';
-
-      const langInstruction = langSelect.value === 'ur-PK'
-        ? `${ASSISTANT_IDENTITY_UR} جواب ہمیشہ سادہ، قدرتی اور مختصر اردو میں دیں تاکہ سننے میں اچھا لگے۔`
-        : `${ASSISTANT_IDENTITY_EN} Reply in concise, natural conversational English suitable for voice output.`;
-
-      const fullPrompt = `${langInstruction}\n\nUser: ${prompt}`;
-
-      try {
-        let data = await callGemini('gemini-3.8-flash', key, fullPrompt);
-
-        if (data.error) {
-          const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
-          const listData = await listRes.json();
-          const textModels = (listData?.models || []).filter(m =>
-            m.supportedGenerationMethods?.includes('generateContent') &&
-            !m.name.includes('tts') &&
-            !m.name.includes('audio') &&
-            !m.name.includes('image') &&
-            !m.name.includes('embedding') &&
-            !m.name.includes('vision') &&
-            !m.name.includes('robotics') &&
-            !m.name.includes('live')
-          );
-
-          const chosen = textModels.find(m => m.name.includes('flash')) || textModels[0];
-          if (chosen) {
-            data = await callGemini(chosen.name, key, fullPrompt);
-          }
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.quadraticCurveTo(210, 20, 355, 55);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillText('HOHMANN TRANSFER ORBIT (210 DAYS)', 140, 25);
+      } else {
+        // Custom / Gesture Hologram Wave
+        ctx.beginPath();
+        for (let x = 30; x < 430; x += 6) {
+          const y = 95 + Math.sin(x * 0.05) * 35;
+          if (x === 30) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
         }
-
-        if (data.error) {
-          addMessage(`API Error: ${data.error.message}`, 'ai');
-          return;
-        }
-
-        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'معذرت، جواب خالی موصول ہوا۔';
-        addMessage(reply, 'ai');
-        speak(reply);
-      } catch (err) {
-        addMessage(`Network Error: ${err.message}`, 'ai');
+        ctx.stroke();
+        ctx.fillText((customLabel || 'NEURAL VISUALIZATION').toUpperCase(), 30, 30);
       }
     }
 
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      const recognition = new SpeechRecognition();
-      recognition.interimResults = false;
-
-      micBtn.addEventListener('click', () => {
-        unlockAudio();
-        recognition.lang = langSelect.value;
-        recognition.start();
-        micBtn.classList.add('listening');
-      });
-
-      recognition.onresult = (event) => {
-        const spokenText = event.results[0][0].transcript;
-        micBtn.classList.remove('listening');
-        askAI(spokenText);
+    function runVisualCommand(key, rawPrompt) {
+      setState('thinking');
+      const presets = {
+        starship: {
+          type: 'starship',
+          text: 'Here is the SpaceX Starship schematic: featuring the upper payload fairing, dual cryogenic methane and liquid oxygen tanks, and six Raptor engines at the base.'
+        },
+        blackhole: {
+          type: 'blackhole',
+          text: 'A black hole warps spacetime so intensely that passing light bends around the event horizon, creating a glowing accretion disk.'
+        },
+        reactor: {
+          type: 'reactor',
+          text: 'Inside a Tokamak fusion reactor, superheated plasma at 150 million degrees is suspended inside magnetic fields so it never touches the walls.'
+        },
+        mars: {
+          type: 'mars',
+          text: 'A crewed Mars mission uses a Hohmann transfer orbit, launching when Earth and Mars align for a 7-month interplanetary transit.'
+        },
+        gesture: {
+          type: 'custom',
+          text: 'Gesture tracking mode active. You can use voice commands or touch controls to manipulate holographic schematics.'
+        }
       };
 
-      recognition.onerror = () => micBtn.classList.remove('listening');
-      recognition.onend = () => micBtn.classList.remove('listening');
-    } else {
-      micBtn.style.display = 'none';
+      setTimeout(() => {
+        const item = presets[key] || {
+          type: 'custom',
+          text: `Visualizing "${rawPrompt}". Holographic blueprint generated and ready for inspection.`
+        };
+        drawBlueprint(item.type, rawPrompt);
+        aiCaption.textContent = item.text;
+        speakText(item.text);
+      }, 650);
     }
 
-    sendBtn.addEventListener('click', () => {
-      unlockAudio();
-      if (textInput.value.trim()) askAI(textInput.value.trim());
-    });
-    textInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter' && textInput.value.trim()) {
-        unlockAudio();
-        askAI(textInput.value.trim());
+    function handleTextAsk() {
+      const input = document.getElementById('userInput');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      processQuery(val);
+    }
+
+    function processQuery(q) {
+      const lower = q.toLowerCase();
+      if (lower.includes('starship') || lower.includes('rocket')) runVisualCommand('starship', q);
+      else if (lower.includes('black hole')) runVisualCommand('blackhole', q);
+      else if (lower.includes('fusion') || lower.includes('reactor')) runVisualCommand('reactor', q);
+      else if (lower.includes('mars')) runVisualCommand('mars', q);
+      else runVisualCommand('custom', q);
+    }
+
+    // Web Speech API Voice Recognition
+    function toggleVoice() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert('Voice recognition is not supported in this browser. Please use Chrome or type below.');
+        return;
       }
-    });
+
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        isListening = true;
+        micBtn.classList.add('active');
+        setState('listening');
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        processQuery(transcript);
+      };
+
+      recognition.onerror = () => {
+        isListening = false;
+        micBtn.classList.remove('active');
+        setState('');
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        micBtn.classList.remove('active');
+      };
+
+      recognition.start();
+    }
+
+    function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
+    function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+    function saveSettings() {
+      const val = document.getElementById('nameInput').value.trim();
+      if (val) {
+        assistantName = val;
+        localStorage.setItem('holo_ai_name', val);
+        updateNameUI();
+      }
+      closeSettings();
+    }
   </script>
 </body>
 </html>
