@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stonic AI v4.1 - True Auto-Mic Voice Assistant</title>
+  <title>Stonic AI v4.2 - Voice, Call, SMS & Visual Assistant</title>
   <style>
     :root {
       --bg-dark: #060911;
@@ -339,11 +339,11 @@
     .input-row input {
       flex: 1;
       background: #060911;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 10px;
-      padding: 9px 12px;
+      padding: 10px 12px;
       color: #fff;
-      font-size: 13px;
+      font-size: 14px;
       outline: none;
     }
     .input-row input:focus { border-color: var(--cyan); }
@@ -352,9 +352,9 @@
       color: #04101f;
       border: none;
       border-radius: 10px;
-      padding: 0 14px;
+      padding: 0 16px;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 13.5px;
       cursor: pointer;
     }
 
@@ -429,7 +429,7 @@
       <button class="icon-btn" onclick="openSettings()" title="Voice & AI Settings">⚙️</button>
     </div>
 
-    <!-- Tapping anywhere on the hologram activates Auto Mic -->
+    <!-- Tapping hologram activates Auto Mic -->
     <div class="holo-stage" onclick="activateHandsFree()">
       <div class="circuit-layout">
         <svg class="circuit-svg" viewBox="0 0 90 180">
@@ -467,7 +467,7 @@
         <div class="wave-bars" id="waveBars">
           <span></span><span></span><span></span><span></span>
         </div>
-        <span id="statusText">Touch screen to start Auto Mic</span>
+        <span id="statusText">Tap hologram for Auto Mic</span>
         <span style="color:#64748b; cursor:pointer;" onclick="stopAll(event, true)" title="Stop">⏻</span>
       </div>
     </div>
@@ -488,7 +488,7 @@
 
       <div id="hubPromptsView">
         <div class="hub-title">Hands-Free Voice Control</div>
-        <div class="hub-sub">Screen par kahin bhi 1 tap karein — phir Auto Mic khud chalta rahega.</div>
+        <div class="hub-sub">Upar avatar par 1 tap karein to Auto Mic chalega, ya neeche type karein.</div>
 
         <div class="prompt-list">
           <button class="prompt-item" onclick="processQuery('Read my messages')">
@@ -522,7 +522,10 @@
       </div>
 
       <div class="input-row">
-        <input type="text" id="userInput" placeholder="Bolein ya likhein (e.g., Call Ali, Read SMS)..." onkeydown="if(event.key==='Enter') handleTextAsk()" />
+        <input type="text" id="userInput" placeholder="Bolein ya likhein (e.g., Call Ali, Read SMS)..."
+               onfocus="pauseMicForTyping()"
+               onblur="resumeMicAfterTyping()"
+               onkeydown="if(event.key==='Enter') handleTextAsk()" />
         <button class="send-btn" onclick="handleTextAsk()">Ask</button>
       </div>
     </div>
@@ -574,6 +577,7 @@
     // Continuous Hands-Free State
     let autoMicEnabled = true;
     let userActivatedAudio = false;
+    let isTyping = false;
     let recognition = null;
     let isListening = false;
     let isSpeaking = false;
@@ -656,20 +660,26 @@
 
     function activateHandsFree() {
       userActivatedAudio = true;
+      isTyping = false;
       if (autoMicEnabled && !isListening && !isSpeaking && !isThinking) {
         startListening(true);
       }
     }
 
-    // First tap anywhere on the page unlocks Chrome's Auto-Mic
-    document.addEventListener('pointerdown', () => {
-      if (!userActivatedAudio) {
-        userActivatedAudio = true;
-        if (autoMicEnabled && !isListening && !isSpeaking && !isThinking) {
-          startListening(true);
-        }
+    // Pause mic cleanly while user is typing in input box so mobile keyboard stays open
+    function pauseMicForTyping() {
+      isTyping = true;
+      if (recognition && isListening) {
+        try { recognition.abort(); } catch (e) {}
+        isListening = false;
+        micBtn.classList.remove('active');
+        setState('');
       }
-    }, { once: false });
+    }
+
+    function resumeMicAfterTyping() {
+      isTyping = false;
+    }
 
     function syncUI() {
       updateAutoMicUI();
@@ -738,7 +748,7 @@
       isSpeaking = false;
       isThinking = false;
       setState('');
-      if (autoMicEnabled && userActivatedAudio) {
+      if (autoMicEnabled && userActivatedAudio && !isTyping) {
         setTimeout(() => startListening(true), 800);
       }
     }
@@ -811,7 +821,7 @@
       userActivatedAudio = true;
       selectedVoiceURI = document.getElementById('voiceSelect').value;
       elevenLabsKey = document.getElementById('elevenKeyInput').value.trim();
-      speakText(`Assalamualaikum ${userName}! Auto mic ab lagatar kaam karega.`);
+      speakText(`Assalamualaikum ${userName}! Typing aur Auto Mic dono bilkul theek kaam kar rahe hain.`);
     }
 
     function switchHubTab(tab) {
@@ -867,7 +877,7 @@
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
-        ctx.fillText((label || 'AUTO MIC ACTIVE').slice(0, 38).toUpperCase(), 25, 20);
+        ctx.fillText((label || 'AI ACTIVE').slice(0, 38).toUpperCase(), 25, 20);
       }
     }
 
@@ -964,7 +974,7 @@
         };
       }
 
-      if (lower.includes('salam') || lower.includes('assalam')) {
+      if (lower === 'hi' || lower === 'hello' || lower.includes('salam') || lower.includes('assalam')) {
         return { visual: 'wave', reply: `Walaikum Assalam ${userName}! Main sun raha hoon, bataiye kya hukam hai?` };
       }
       if (lower.includes('time') || lower.includes('waqt')) {
@@ -1080,12 +1090,15 @@
       const val = userInput.value.trim();
       if (!val) return;
       userInput.value = '';
+      isTyping = false;
+      userInput.blur();
       processQuery(val);
     }
 
     function manualMicToggle(e) {
       if (e) e.stopPropagation();
       userActivatedAudio = true;
+      isTyping = false;
       if (isListening) {
         stopAll(null, true);
       } else {
@@ -1096,6 +1109,7 @@
     }
 
     function startListening(force) {
+      if (isTyping || document.getElementById('settingsModal').classList.contains('open')) return;
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
         setState('', 'Mic unsupported in browser');
@@ -1119,4 +1133,74 @@
           setState('listening');
         };
 
-        recognition.on
+        recognition.onresult = (e) => {
+          isListening = false;
+          micBtn.classList.remove('active');
+          const transcript = e.results[0][0].transcript;
+          processQuery(transcript);
+        };
+
+        recognition.onerror = (e) => {
+          isListening = false;
+          micBtn.classList.remove('active');
+          if (e.error === 'not-allowed') {
+            autoMicEnabled = false;
+            updateAutoMicUI();
+            setState('', 'Allow Mic permission in Chrome');
+          } else if (e.error === 'network') {
+            setState('', 'Slow internet - type below');
+          }
+        };
+
+        recognition.onend = () => {
+          isListening = false;
+          micBtn.classList.remove('active');
+          if (!isSpeaking && !isThinking && !isTyping && autoMicEnabled && userActivatedAudio) {
+            setTimeout(() => startListening(false), 900);
+          } else if (!autoMicEnabled) {
+            setState('');
+          }
+        };
+
+        recognition.start();
+      } catch (err) {
+        isListening = false;
+        micBtn.classList.remove('active');
+      }
+    }
+
+    setInterval(() => {
+      if (autoMicEnabled && userActivatedAudio && !isListening && !isSpeaking && !isThinking && !isTyping) {
+        startListening(false);
+      }
+    }, 1800);
+
+    function openSettings() {
+      isTyping = true;
+      pauseMicForTyping();
+      populateVoices();
+      document.getElementById('settingsModal').classList.add('open');
+    }
+    function closeSettings() {
+      isTyping = false;
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+    function saveSettings() {
+      assistantName = document.getElementById('nameInput').value.trim() || 'love';
+      userName = document.getElementById('userNameInput').value.trim() || 'Shahzada';
+      selectedVoiceURI = document.getElementById('voiceSelect').value;
+      elevenLabsKey = document.getElementById('elevenKeyInput').value.trim();
+      geminiApiKey = document.getElementById('apiKeyInput').value.trim();
+
+      localStorage.setItem('holo_ai_name', assistantName);
+      localStorage.setItem('holo_user_name', userName);
+      localStorage.setItem('holo_voice_uri_v3', selectedVoiceURI);
+      localStorage.setItem('holo_eleven_key', elevenLabsKey);
+      localStorage.setItem('holo_gemini_key', geminiApiKey);
+
+      syncUI();
+      closeSettings();
+    }
+  </script>
+</body>
+</html>
