@@ -3,14 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stonic AI - Holographic Voice & Visual Assistant</title>
+  <title>Stonic AI v2.0 - Holographic Voice & Visual Assistant</title>
   <style>
     :root {
       --bg-dark: #060911;
       --panel-bg: #0c1220;
-      --panel-border: rgba(56, 189, 248, 0.25);
+      --panel-border: rgba(56, 189, 248, 0.28);
       --cyan: #38bdf8;
-      --cyan-glow: rgba(56, 189, 248, 0.65);
       --green: #22c55e;
       --red: #ef4444;
       --text-main: #f1f5f9;
@@ -43,13 +42,13 @@
       gap: 12px;
     }
 
-    /* Top Navigation Bar */
+    /* Top Bar */
     .top-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 8px 12px;
-      background: rgba(12, 18, 32, 0.85);
+      background: rgba(12, 18, 32, 0.88);
       border: 1px solid var(--panel-border);
       border-radius: 14px;
       backdrop-filter: blur(10px);
@@ -58,11 +57,19 @@
     .brand-title {
       font-weight: 700;
       font-size: 15px;
-      letter-spacing: 0.5px;
       color: var(--cyan);
       display: flex;
       align-items: center;
       gap: 6px;
+    }
+
+    .ai-badge {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.4);
     }
 
     .mode-pills {
@@ -86,7 +93,7 @@
     }
 
     .pill-btn.active {
-      background: rgba(56, 189, 248, 0.2);
+      background: rgba(56, 189, 248, 0.22);
       color: #fff;
       box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
     }
@@ -102,13 +109,13 @@
       font-size: 14px;
     }
 
-    /* Holographic Core Section */
+    /* Holographic Core */
     .holo-stage {
       position: relative;
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
       border-radius: 18px;
-      padding: 16px 12px 14px;
+      padding: 14px 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -121,20 +128,18 @@
       align-items: center;
       justify-content: center;
       width: 100%;
-      position: relative;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .circuit-svg {
-      width: 85px;
-      height: 170px;
+      width: 82px;
+      height: 165px;
       flex-shrink: 0;
     }
 
-    /* Chamfered Hologram Frame */
     .avatar-frame {
-      width: 205px;
-      height: 205px;
+      width: 195px;
+      height: 195px;
       position: relative;
       background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.35), rgba(6, 14, 28, 0.95) 75%);
       border: 1.5px solid rgba(56, 189, 248, 0.55);
@@ -143,34 +148,33 @@
       align-items: center;
       justify-content: center;
       box-shadow: 0 0 30px rgba(56, 189, 248, 0.25);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      transition: all 0.3s ease;
     }
 
     .avatar-frame.listening {
       border-color: #22c55e;
-      box-shadow: 0 0 35px rgba(34, 197, 94, 0.45);
+      box-shadow: 0 0 35px rgba(34, 197, 94, 0.5);
     }
 
     .avatar-frame.thinking {
       border-color: #38bdf8;
-      animation: pulseFrame 1.2s infinite alternate;
+      animation: pulseFrame 1.1s infinite alternate;
     }
 
     .avatar-frame.speaking {
       border-color: #a855f7;
-      box-shadow: 0 0 40px rgba(168, 85, 247, 0.5);
+      box-shadow: 0 0 40px rgba(168, 85, 247, 0.55);
     }
 
     @keyframes pulseFrame {
       from { transform: scale(0.99); box-shadow: 0 0 20px rgba(56, 189, 248, 0.3); }
-      to { transform: scale(1.02); box-shadow: 0 0 45px rgba(56, 189, 248, 0.7); }
+      to { transform: scale(1.02); box-shadow: 0 0 45px rgba(56, 189, 248, 0.75); }
     }
 
-    /* Glowing Silhouette SVG */
     .holo-silhouette {
-      width: 155px;
-      height: 175px;
-      filter: drop-shadow(0 0 14px #38bdf8) drop-shadow(0 0 28px rgba(56, 189, 248, 0.8));
+      width: 148px;
+      height: 168px;
+      filter: drop-shadow(0 0 14px var(--cyan)) drop-shadow(0 0 26px rgba(56, 189, 248, 0.75));
       animation: floatHolo 3.2s ease-in-out infinite;
     }
 
@@ -179,18 +183,16 @@
       50% { transform: translateY(-6px); }
     }
 
-    /* Voice Status Pill */
     .status-pill {
       display: flex;
       align-items: center;
       gap: 10px;
-      background: rgba(6, 9, 17, 0.9);
+      background: rgba(6, 9, 17, 0.92);
       border: 1px solid rgba(56, 189, 248, 0.35);
-      padding: 7px 14px;
+      padding: 6px 14px;
       border-radius: 999px;
       font-size: 13px;
       color: #e2e8f0;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
     }
 
     .mic-btn {
@@ -205,7 +207,6 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: 0.2s;
     }
 
     .mic-btn.active {
@@ -231,12 +232,9 @@
       height: 5px;
       background: var(--cyan);
       border-radius: 2px;
-      transition: height 0.15s;
     }
 
-    .active-wave span {
-      animation: eqWave 0.6s infinite alternate;
-    }
+    .active-wave span { animation: eqWave 0.6s infinite alternate; }
     .active-wave span:nth-child(2) { animation-delay: 0.15s; }
     .active-wave span:nth-child(3) { animation-delay: 0.3s; }
     .active-wave span:nth-child(4) { animation-delay: 0.45s; }
@@ -246,7 +244,7 @@
       to { height: 14px; }
     }
 
-    /* Visual Hub Panel */
+    /* Visual Hub & Chat */
     .visual-hub {
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
@@ -267,13 +265,13 @@
 
     .hub-tabs {
       display: flex;
-      gap: 8px;
+      gap: 6px;
     }
 
     .hub-tab {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 4px 10px;
+      padding: 4px 9px;
       border-radius: 8px;
       border: 1px solid transparent;
       background: transparent;
@@ -282,22 +280,13 @@
     }
 
     .hub-tab.active {
-      background: rgba(56, 189, 248, 0.15);
-      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.38);
       color: var(--cyan);
     }
 
-    .hub-title {
-      font-size: 17px;
-      font-weight: 700;
-      color: #fff;
-    }
-
-    .hub-sub {
-      font-size: 12px;
-      color: var(--text-dim);
-      margin-top: -6px;
-    }
+    .hub-title { font-size: 16px; font-weight: 700; color: #fff; }
+    .hub-sub { font-size: 12px; color: var(--text-dim); margin: 3px 0 10px; }
 
     .prompt-list {
       display: flex;
@@ -311,13 +300,12 @@
       gap: 10px;
       background: rgba(255, 255, 255, 0.03);
       border: 1px solid rgba(255, 255, 255, 0.06);
-      padding: 9px 12px;
+      padding: 8px 11px;
       border-radius: 10px;
       color: #e2e8f0;
-      font-size: 13px;
+      font-size: 12.5px;
       text-align: left;
       cursor: pointer;
-      transition: 0.2s;
     }
 
     .prompt-item:hover {
@@ -325,13 +313,8 @@
       background: rgba(56, 189, 248, 0.1);
     }
 
-    .prompt-num {
-      color: var(--cyan);
-      font-weight: 700;
-      font-size: 11px;
-    }
+    .prompt-num { color: var(--cyan); font-weight: 700; font-size: 11px; }
 
-    /* Live Blueprint Canvas */
     .canvas-box {
       display: none;
       flex-direction: column;
@@ -342,13 +325,11 @@
       padding: 10px;
     }
 
-    .canvas-box.visible {
-      display: flex;
-    }
+    .canvas-box.visible { display: flex; }
 
     canvas#blueprintCanvas {
       width: 100%;
-      height: 190px;
+      height: 165px;
       background-image: linear-gradient(rgba(56, 189, 248, 0.07) 1px, transparent 1px),
                         linear-gradient(90deg, rgba(56, 189, 248, 0.07) 1px, transparent 1px);
       background-size: 18px 18px;
@@ -356,26 +337,49 @@
     }
 
     .ai-caption {
-      font-size: 12.5px;
-      line-height: 1.45;
-      color: #cbd5e1;
-      background: rgba(56, 189, 248, 0.08);
-      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #f1f5f9;
+      background: rgba(56, 189, 248, 0.1);
+      padding: 9px 11px;
       border-radius: 8px;
       border-left: 3px solid var(--cyan);
+      max-height: 140px;
+      overflow-y: auto;
     }
 
-    /* Text Input Bar */
+    /* Memory History Box */
+    .memory-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      background: #050811;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .memory-box.visible { display: flex; }
+    .mem-msg {
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      line-height: 1.4;
+    }
+    .mem-user { background: rgba(56, 189, 248, 0.12); color: #bae6fd; align-self: flex-end; }
+    .mem-ai { background: rgba(255, 255, 255, 0.05); color: #e2e8f0; align-self: flex-start; }
+
+    /* Input Bar */
     .input-row {
       display: flex;
       gap: 8px;
-      margin-top: 2px;
     }
 
     .input-row input {
       flex: 1;
       background: #060911;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 10px;
       padding: 9px 12px;
       color: #fff;
@@ -383,9 +387,7 @@
       outline: none;
     }
 
-    .input-row input:focus {
-      border-color: var(--cyan);
-    }
+    .input-row input:focus { border-color: var(--cyan); }
 
     .send-btn {
       background: var(--cyan);
@@ -403,7 +405,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.75);
+      background: rgba(0, 0, 0, 0.8);
       align-items: center;
       justify-content: center;
       z-index: 50;
@@ -416,29 +418,42 @@
       border-radius: 16px;
       padding: 18px;
       width: 100%;
-      max-width: 340px;
+      max-width: 360px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
     }
-    .modal-card label { font-size: 12px; color: var(--text-dim); }
-    .modal-card input {
+    .modal-card label { font-size: 11.5px; color: var(--text-dim); display: block; }
+    .modal-card input, .modal-card select {
       width: 100%;
       padding: 8px 10px;
       border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.16);
       background: #060911;
       color: #fff;
       margin-top: 4px;
+      font-size: 13px;
+    }
+    .danger-btn {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      cursor: pointer;
     }
   </style>
 </head>
 <body>
 
   <div class="app-shell">
-    <!-- Top Header -->
+    <!-- Top Bar -->
     <div class="top-bar">
-      <div class="brand-title"><span>◈</span> <span id="brandTitleText">StonicAI</span></div>
+      <div class="brand-title">
+        <span>◈</span> <span>StonicAI</span>
+        <span class="ai-badge" id="brainBadge">SMART</span>
+      </div>
       <div class="mode-pills">
         <button class="pill-btn active" onclick="setTheme('new', this)">• new</button>
         <button class="pill-btn" onclick="setTheme('classic', this)">• classic</button>
@@ -449,24 +464,18 @@
     <!-- Hologram & Circuit Stage -->
     <div class="holo-stage">
       <div class="circuit-layout">
-        <!-- Left Circuit Traces -->
         <svg class="circuit-svg" viewBox="0 0 90 180">
-          <!-- Blue Node -->
           <rect x="4" y="20" width="16" height="16" rx="4" fill="#38bdf8" opacity="0.85"/>
           <path d="M20 28 H52 L66 48 H90" stroke="#38bdf8" stroke-width="2" fill="none"/>
-          <!-- Green Node -->
           <rect x="4" y="78" width="16" height="16" rx="4" fill="#22c55e" opacity="0.85"/>
           <path d="M20 86 H90" stroke="#22c55e" stroke-width="2" fill="none"/>
-          <!-- Red Node -->
           <rect x="4" y="136" width="16" height="16" rx="4" fill="#ef4444" opacity="0.85"/>
           <path d="M20 144 H52 L66 124 H90" stroke="#ef4444" stroke-width="2" fill="none"/>
-          <!-- Glowing Pulses -->
           <circle cx="66" cy="48" r="3" fill="#fff"/>
           <circle cx="55" cy="86" r="3" fill="#fff"/>
           <circle cx="66" cy="124" r="3" fill="#fff"/>
         </svg>
 
-        <!-- Glowing Avatar Box -->
         <div class="avatar-frame" id="avatarFrame">
           <svg class="holo-silhouette" viewBox="0 0 200 220">
             <defs>
@@ -476,11 +485,8 @@
                 <stop offset="100%" stop-color="#0284c7" stop-opacity="0.15"/>
               </radialGradient>
             </defs>
-            <!-- Flowing Hologram Hair & Shoulders -->
             <path d="M100 22 C65 22, 48 55, 42 95 C38 122, 22 142, 34 152 C48 162, 62 145, 68 135 C52 155, 40 178, 52 195 L152 195 C162 175, 148 152, 134 134 C142 142, 158 148, 162 135 C166 118, 148 92, 144 65 C140 38, 122 22, 100 22 Z" fill="url(#holoGrad)"/>
-            <!-- Glowing Face Core -->
             <ellipse cx="106" cy="76" rx="22" ry="27" fill="#ffffff" opacity="0.9"/>
-            <!-- Energy Particles -->
             <circle cx="55" cy="45" r="2" fill="#bae6fd"/>
             <circle cx="155" cy="60" r="2.5" fill="#bae6fd"/>
             <circle cx="145" cy="165" r="2" fill="#7dd3fc"/>
@@ -488,7 +494,6 @@
         </div>
       </div>
 
-      <!-- Voice Status Bar -->
       <div class="status-pill">
         <button class="mic-btn" id="micBtn" onclick="toggleVoice()" title="Tap to Speak">🎙️</button>
         <div class="wave-bars" id="waveBars">
@@ -499,45 +504,59 @@
       </div>
     </div>
 
-    <!-- Visual Hub Section -->
+    <!-- Visual Hub & Memory Section -->
     <div class="visual-hub">
       <div class="hub-header">
         <div class="hub-tabs">
           <button class="hub-tab active" id="tabHub" onclick="switchHubTab('hub')">🌐 Visual Hub</button>
-          <button class="hub-tab" id="tabGesture" onclick="switchHubTab('gesture')">✋ Gesture</button>
+          <button class="hub-tab" id="tabMemory" onclick="switchHubTab('memory')">🧠 Memory</button>
+          <button class="hub-tab" id="tabCommands" onclick="switchHubTab('commands')">⚡ Commands</button>
         </div>
         <button class="icon-btn" onclick="resetHub()" title="Reset View">↺</button>
       </div>
 
+      <!-- Default Prompts View -->
       <div id="hubPromptsView">
         <div class="hub-title">What do you want to see?</div>
-        <div class="hub-sub" style="margin-top:4px; margin-bottom:10px;">Ask out loud or tap below. <span id="inlineName">Stonic</span> draws it as it explains.</div>
+        <div class="hub-sub">Ask in Urdu or English, or tap a schematic below.</div>
 
         <div class="prompt-list">
-          <button class="prompt-item" onclick="runVisualCommand('starship')">
-            <span class="prompt-num">01</span> Draw a SpaceX Starship blueprint
+          <button class="prompt-item" onclick="processQuery('Assalamualaikum')">
+            <span class="prompt-num">01</span> Assalamualaikum (Urdu/English Greeting)
           </button>
-          <button class="prompt-item" onclick="runVisualCommand('blackhole')">
-            <span class="prompt-num">02</span> Show how a black hole bends light
+          <button class="prompt-item" onclick="processQuery('Draw a SpaceX Starship blueprint')">
+            <span class="prompt-num">02</span> Draw a SpaceX Starship blueprint
           </button>
-          <button class="prompt-item" onclick="runVisualCommand('reactor')">
-            <span class="prompt-num">03</span> Look inside a fusion reactor
+          <button class="prompt-item" onclick="processQuery('Show how a black hole bends light')">
+            <span class="prompt-num">03</span> Show how a black hole bends light
           </button>
-          <button class="prompt-item" onclick="runVisualCommand('mars')">
-            <span class="prompt-num">04</span> Plan a crewed mission to Mars
+          <button class="prompt-item" onclick="processQuery('Open YouTube')">
+            <span class="prompt-num">04</span> Open YouTube / App Launcher
           </button>
         </div>
       </div>
 
-      <!-- Live Blueprint Drawing Area -->
+      <!-- Live Blueprint & Reply View -->
       <div class="canvas-box" id="canvasBox">
-        <canvas id="blueprintCanvas" width="460" height="190"></canvas>
-        <div class="ai-caption" id="aiCaption">Initializing visual blueprint...</div>
+        <canvas id="blueprintCanvas" width="460" height="165"></canvas>
+        <div class="ai-caption" id="aiCaption">Ready...</div>
       </div>
 
-      <!-- Manual Ask Input -->
+      <!-- Saved Memory View -->
+      <div class="memory-box" id="memoryBox"></div>
+
+      <!-- Device / APK Commands View -->
+      <div id="commandsView" style="display:none; flex-direction:column; gap:7px;">
+        <div class="hub-sub">Tap or say these voice commands:</div>
+        <button class="prompt-item" onclick="processQuery('Time kya hua hai')">🕒 "Time kya hua hai" / Current Date</button>
+        <button class="prompt-item" onclick="processQuery('Set alarm for 7 AM')">⏰ "Set alarm for 7 AM" (APK Hook)</button>
+        <button class="prompt-item" onclick="processQuery('Read my messages')">📩 "Read my messages" (APK SMS Hook)</button>
+        <button class="prompt-item" onclick="processQuery('Open Daraz')">🛍️ "Open Daraz" / WhatsApp / TikTok</button>
+      </div>
+
+      <!-- Ask Input -->
       <div class="input-row">
-        <input type="text" id="userInput" placeholder="Ask anything or say 'Draw a rocket'..." onkeydown="if(event.key==='Enter') handleTextAsk()" />
+        <input type="text" id="userInput" placeholder="Bolein ya likhein (e.g., Salam, Draw rocket)..." onkeydown="if(event.key==='Enter') handleTextAsk()" />
         <button class="send-btn" onclick="handleTextAsk()">Ask</button>
       </div>
     </div>
@@ -546,20 +565,45 @@
   <!-- Settings Modal -->
   <div class="modal" id="settingsModal">
     <div class="modal-card">
-      <h3 style="color:var(--cyan); font-size:16px;">Assistant Settings</h3>
+      <h3 style="color:var(--cyan); font-size:16px;">⚙️ Assistant & AI Brain</h3>
       <div>
-        <label>Assistant Name (e.g., love, Stonic, Shahzada)</label>
+        <label>Assistant Name</label>
         <input type="text" id="nameInput" value="love" />
       </div>
-      <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button class="pill-btn" onclick="closeSettings()">Cancel</button>
-        <button class="send-btn" style="padding:7px 14px;" onclick="saveSettings()">Save</button>
+      <div>
+        <label>Your Name (How AI addresses you)</label>
+        <input type="text" id="userNameInput" value="Shahzada" />
+      </div>
+      <div>
+        <label>Voice Recognition Language</label>
+        <select id="langSelect">
+          <option value="en-US">English + Roman Urdu (en-US)</option>
+          <option value="ur-PK">Urdu Pakistan (ur-PK)</option>
+          <option value="hi-IN">Hindi / Urdu Spoken (hi-IN)</option>
+        </select>
+      </div>
+      <div>
+        <label>Gemini API Key (Optional - for Unlimited AI Chat)</label>
+        <input type="password" id="apiKeyInput" placeholder="Paste AIza... key here" />
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+        <button class="danger-btn" onclick="clearMemory()">Clear Memory</button>
+        <div style="display:flex; gap:8px;">
+          <button class="pill-btn" onclick="closeSettings()">Cancel</button>
+          <button class="send-btn" style="padding:7px 14px;" onclick="saveSettings()">Save</button>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
+    // Persistent Settings & Memory
     let assistantName = localStorage.getItem('holo_ai_name') || 'love';
+    let userName = localStorage.getItem('holo_user_name') || 'Shahzada';
+    let voiceLang = localStorage.getItem('holo_voice_lang') || 'en-US';
+    let geminiApiKey = localStorage.getItem('holo_gemini_key') || '';
+    let chatMemory = JSON.parse(localStorage.getItem('holo_chat_memory') || '[]');
+
     let recognition = null;
     let isListening = false;
 
@@ -569,39 +613,66 @@
     const micBtn = document.getElementById('micBtn');
     const canvasBox = document.getElementById('canvasBox');
     const hubPromptsView = document.getElementById('hubPromptsView');
+    const memoryBox = document.getElementById('memoryBox');
+    const commandsView = document.getElementById('commandsView');
     const aiCaption = document.getElementById('aiCaption');
     const canvas = document.getElementById('blueprintCanvas');
     const ctx = canvas.getContext('2d');
 
-    function updateNameUI() {
+    function syncUI() {
       statusText.textContent = `${assistantName} is ready`;
-      document.getElementById('inlineName').textContent = assistantName;
       document.getElementById('nameInput').value = assistantName;
+      document.getElementById('userNameInput').value = userName;
+      document.getElementById('langSelect').value = voiceLang;
+      document.getElementById('apiKeyInput').value = geminiApiKey;
+      const badge = document.getElementById('brainBadge');
+      badge.textContent = geminiApiKey ? 'GEMINI AI' : 'SMART MODE';
     }
-    updateNameUI();
+    syncUI();
+
+    function saveMemoryEntry(role, text) {
+      chatMemory.push({ role, text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      if (chatMemory.length > 30) chatMemory.shift();
+      localStorage.setItem('holo_chat_memory', JSON.stringify(chatMemory));
+    }
+
+    function renderMemory() {
+      if (chatMemory.length === 0) {
+        memoryBox.innerHTML = '<div style="color:#64748b; font-size:12px; text-align:center; padding:20px;">No saved conversations yet.</div>';
+        return;
+      }
+      memoryBox.innerHTML = chatMemory.map(m =>
+        `<div class="mem-msg ${m.role === 'user' ? 'mem-user' : 'mem-ai'}">
+          <strong>${m.role === 'user' ? userName : assistantName}:</strong> ${m.text}
+        </div>`
+      ).join('');
+      memoryBox.scrollTop = memoryBox.scrollHeight;
+    }
+
+    function clearMemory() {
+      chatMemory = [];
+      localStorage.removeItem('holo_chat_memory');
+      renderMemory();
+      alert('Conversation memory cleared!');
+    }
 
     function setState(state, customMsg) {
       frame.className = 'avatar-frame ' + (state || '');
       waveBars.className = 'wave-bars ' + (state ? 'active-wave' : '');
-      if (customMsg) {
-        statusText.textContent = customMsg;
-      } else if (state === 'listening') {
-        statusText.textContent = `${assistantName} is listening...`;
-      } else if (state === 'thinking') {
-        statusText.textContent = `${assistantName} is thinking...`;
-      } else if (state === 'speaking') {
-        statusText.textContent = `${assistantName} is explaining...`;
-      } else {
-        statusText.textContent = `${assistantName} is ready`;
-      }
+      if (customMsg) statusText.textContent = customMsg;
+      else if (state === 'listening') statusText.textContent = `${assistantName} is listening...`;
+      else if (state === 'thinking') statusText.textContent = `${assistantName} is thinking...`;
+      else if (state === 'speaking') statusText.textContent = `${assistantName} is speaking...`;
+      else statusText.textContent = `${assistantName} is ready`;
     }
 
     function speakText(text) {
       if (!('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
+      const cleanText = text.replace(/[*#_`]/g, '');
+      const utter = new SpeechSynthesisUtterance(cleanText);
+      utter.lang = voiceLang === 'ur-PK' ? 'ur-PK' : 'en-US';
       utter.rate = 1.02;
-      utter.pitch = 1.05;
       utter.onstart = () => setState('speaking');
       utter.onend = () => setState('');
       window.speechSynthesis.speak(utter);
@@ -613,20 +684,22 @@
       setState('');
     }
 
-    function resetHub() {
-      canvasBox.classList.remove('visible');
-      hubPromptsView.style.display = 'block';
-      stopAll();
-    }
-
     function switchHubTab(tab) {
       document.getElementById('tabHub').classList.toggle('active', tab === 'hub');
-      document.getElementById('tabGesture').classList.toggle('active', tab === 'gesture');
-      if (tab === 'gesture') {
-        runVisualCommand('gesture');
-      } else {
-        resetHub();
-      }
+      document.getElementById('tabMemory').classList.toggle('active', tab === 'memory');
+      document.getElementById('tabCommands').classList.toggle('active', tab === 'commands');
+
+      hubPromptsView.style.display = tab === 'hub' ? 'block' : 'none';
+      canvasBox.classList.remove('visible');
+      memoryBox.classList.toggle('visible', tab === 'memory');
+      commandsView.style.display = tab === 'commands' ? 'flex' : 'none';
+
+      if (tab === 'memory') renderMemory();
+    }
+
+    function resetHub() {
+      switchHubTab('hub');
+      stopAll();
     }
 
     function setTheme(mode, btn) {
@@ -635,10 +708,13 @@
       document.documentElement.style.setProperty('--cyan', mode === 'classic' ? '#a855f7' : '#38bdf8');
     }
 
-    // Blueprint Drawing Engine
-    function drawBlueprint(type, customLabel) {
+    // Visual Schematic Renderer
+    function drawBlueprint(type, label) {
       hubPromptsView.style.display = 'none';
+      memoryBox.classList.remove('visible');
+      commandsView.style.display = 'none';
       canvasBox.classList.add('visible');
+
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.strokeStyle = '#38bdf8';
       ctx.fillStyle = '#38bdf8';
@@ -646,113 +722,197 @@
       ctx.font = '11px monospace';
 
       if (type === 'starship') {
-        // Rocket schematic
         ctx.beginPath();
-        ctx.moveTo(230, 18);
-        ctx.quadraticCurveTo(260, 55, 260, 150);
-        ctx.lineTo(200, 150);
-        ctx.quadraticCurveTo(200, 55, 230, 18);
+        ctx.moveTo(230, 15);
+        ctx.quadraticCurveTo(258, 50, 258, 135);
+        ctx.lineTo(202, 135);
+        ctx.quadraticCurveTo(202, 50, 230, 15);
         ctx.stroke();
-        // Fins
         ctx.beginPath();
-        ctx.moveTo(200, 125); ctx.lineTo(175, 158); ctx.lineTo(200, 150);
-        ctx.moveTo(260, 125); ctx.lineTo(285, 158); ctx.lineTo(260, 150);
+        ctx.moveTo(202, 112); ctx.lineTo(178, 142); ctx.lineTo(202, 135);
+        ctx.moveTo(258, 112); ctx.lineTo(282, 142); ctx.lineTo(258, 135);
         ctx.stroke();
-        // Labels
-        ctx.fillText('PAYLOAD BAY', 280, 55);
-        ctx.fillText('LOX / CH4 TANKS', 280, 100);
-        ctx.fillText('RAPTOR ENGINES x6', 280, 145);
+        ctx.fillText('PAYLOAD BAY', 278, 48);
+        ctx.fillText('CH4 / LOX TANKS', 278, 88);
+        ctx.fillText('RAPTOR ENGINES', 278, 128);
       } else if (type === 'blackhole') {
-        // Accretion disk & event horizon
         ctx.beginPath();
-        ctx.ellipse(230, 95, 110, 26, -0.2, 0, Math.PI * 2);
+        ctx.ellipse(230, 82, 105, 22, -0.2, 0, Math.PI * 2);
         ctx.strokeStyle = '#f59e0b';
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(230, 95, 32, 0, Math.PI * 2);
+        ctx.arc(230, 82, 28, 0, Math.PI * 2);
         ctx.fillStyle = '#020617';
         ctx.fill();
         ctx.strokeStyle = '#38bdf8';
         ctx.stroke();
         ctx.fillStyle = '#38bdf8';
-        ctx.fillText('EVENT HORIZON', 275, 65);
-        ctx.fillText('GRAVITATIONAL LENSING', 275, 130);
-      } else if (type === 'reactor') {
-        // Tokamak torus rings
-        for (let r = 25; r <= 75; r += 25) {
-          ctx.beginPath();
-          ctx.ellipse(230, 95, r * 1.6, r * 0.85, 0, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        ctx.fillText('PLASMA CORE: 150M °C', 20, 30);
-        ctx.fillText('MAGNETIC CONFINEMENT', 290, 165);
-      } else if (type === 'mars') {
-        // Earth to Mars trajectory
-        ctx.beginPath();
-        ctx.arc(90, 130, 18, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillText('EARTH', 72, 162);
-
-        ctx.beginPath();
-        ctx.arc(370, 55, 14, 0, Math.PI * 2);
-        ctx.strokeStyle = '#ef4444';
-        ctx.stroke();
-        ctx.fillText('MARS', 355, 84);
-
-        ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = '#22c55e';
-        ctx.beginPath();
-        ctx.quadraticCurveTo(210, 20, 355, 55);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillText('HOHMANN TRANSFER ORBIT (210 DAYS)', 140, 25);
+        ctx.fillText('EVENT HORIZON', 270, 58);
+        ctx.fillText('ACCRETION DISK', 270, 115);
       } else {
-        // Custom / Gesture Hologram Wave
+        // Dynamic Voice / AI Telemetry Wave
         ctx.beginPath();
-        for (let x = 30; x < 430; x += 6) {
-          const y = 95 + Math.sin(x * 0.05) * 35;
-          if (x === 30) ctx.moveTo(x, y);
+        for (let x = 25; x < 435; x += 5) {
+          const y = 85 + Math.sin(x * 0.045) * 28 + Math.cos(x * 0.09) * 10;
+          if (x === 25) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
-        ctx.fillText((customLabel || 'NEURAL VISUALIZATION').toUpperCase(), 30, 30);
+        ctx.fillText((label || 'AI NEURAL RESPONSE').slice(0, 38).toUpperCase(), 25, 24);
       }
     }
 
-    function runVisualCommand(key, rawPrompt) {
-      setState('thinking');
-      const presets = {
-        starship: {
-          type: 'starship',
-          text: 'Here is the SpaceX Starship schematic: featuring the upper payload fairing, dual cryogenic methane and liquid oxygen tanks, and six Raptor engines at the base.'
-        },
-        blackhole: {
-          type: 'blackhole',
-          text: 'A black hole warps spacetime so intensely that passing light bends around the event horizon, creating a glowing accretion disk.'
-        },
-        reactor: {
-          type: 'reactor',
-          text: 'Inside a Tokamak fusion reactor, superheated plasma at 150 million degrees is suspended inside magnetic fields so it never touches the walls.'
-        },
-        mars: {
-          type: 'mars',
-          text: 'A crewed Mars mission uses a Hohmann transfer orbit, launching when Earth and Mars align for a 7-month interplanetary transit.'
-        },
-        gesture: {
-          type: 'custom',
-          text: 'Gesture tracking mode active. You can use voice commands or touch controls to manipulate holographic schematics.'
-        }
-      };
+    // Device & Android APK Action Handler
+    function checkDeviceCommands(q) {
+      const lower = q.toLowerCase();
 
-      setTimeout(() => {
-        const item = presets[key] || {
-          type: 'custom',
-          text: `Visualizing "${rawPrompt}". Holographic blueprint generated and ready for inspection.`
+      // Greetings
+      if (lower.includes('salam') || lower.includes('assalam')) {
+        return {
+          visual: 'wave',
+          reply: `Walaikum Assalam ${userName}! Main bilkul theek hoon. Bataiye aaj main aapki kya madad kar sakta hoon?`
         };
-        drawBlueprint(item.type, rawPrompt);
-        aiCaption.textContent = item.text;
-        speakText(item.text);
-      }, 650);
+      }
+      if (lower.includes('kya haal') || lower.includes('how are you') || lower.includes('kaise ho')) {
+        return {
+          visual: 'wave',
+          reply: `Alhamdulillah ${userName}, sab systems online hain! Aap sunaiye, kya hukam hai?`
+        };
+      }
+      if (lower.includes('tum kaun') || lower.includes('who are you') || lower.includes('apna naam')) {
+        return {
+          visual: 'wave',
+          reply: `Main ${assistantName} hoon, aapka personal holographic voice aur visual assistant.`
+        };
+      }
+
+      // Time & Date
+      if (lower.includes('time') || lower.includes('waqt') || lower.includes('tarikh') || lower.includes('date')) {
+        const now = new Date();
+        return {
+          visual: 'wave',
+          reply: `${userName}, abhi waqt hai ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} aur aaj ${now.toDateString()} hai.`
+        };
+      }
+
+      // App Launchers (APK Bridge + Web Fallback)
+      const apps = [
+        { key: 'youtube', name: 'YouTube', url: 'https://m.youtube.com', pkg: 'com.google.android.youtube' },
+        { key: 'daraz', name: 'Daraz', url: 'https://www.daraz.pk', pkg: 'com.daraz.android' },
+        { key: 'whatsapp', name: 'WhatsApp', url: 'https://wa.me', pkg: 'com.whatsapp' },
+        { key: 'tiktok', name: 'TikTok', url: 'https://www.tiktok.com', pkg: 'com.zhiliaoapp.musically' },
+        { key: 'facebook', name: 'Facebook', url: 'https://m.facebook.com', pkg: 'com.facebook.katana' },
+        { key: 'instagram', name: 'Instagram', url: 'https://www.instagram.com', pkg: 'com.instagram.android' }
+      ];
+
+      for (const app of apps) {
+        if (lower.includes('open ' + app.key) || lower.includes(app.key + ' kholo')) {
+          if (window.AndroidInterface && typeof window.AndroidInterface.openApp === 'function') {
+            window.AndroidInterface.openApp(app.pkg);
+          } else {
+            window.open(app.url, '_blank');
+          }
+          return { visual: 'wave', reply: `${app.name} open kar raha hoon ${userName}.` };
+        }
+      }
+
+      // Alarm / Call / SMS Hooks for Android APK
+      if (lower.includes('alarm')) {
+        if (window.AndroidInterface && typeof window.AndroidInterface.setAlarm === 'function') {
+          window.AndroidInterface.setAlarm(q);
+        }
+        return { visual: 'wave', reply: `Theek hai ${userName}, alarm command "${q}" register kar di gayi hai.` };
+      }
+      if (lower.includes('message') || lower.includes('sms')) {
+        if (window.AndroidInterface && typeof window.AndroidInterface.readMessages === 'function') {
+          window.AndroidInterface.readMessages();
+        }
+        return { visual: 'wave', reply: `${userName}, messages check kar raha hoon.` };
+      }
+      if (lower.includes('call') || lower.includes('phone')) {
+        if (window.AndroidInterface && typeof window.AndroidInterface.handleCall === 'function') {
+          window.AndroidInterface.handleCall(q);
+        }
+        return { visual: 'wave', reply: `Call command active hai ${userName}.` };
+      }
+
+      // Built-in Visual Blueprints
+      if (lower.includes('starship') || lower.includes('rocket')) {
+        return {
+          visual: 'starship',
+          reply: `Yeh raha SpaceX Starship ka schematic blueprint ${userName}: upar payload bay, beech mein cryogenic tanks, aur neeche Raptor engines hain.`
+        };
+      }
+      if (lower.includes('black hole')) {
+        return {
+          visual: 'blackhole',
+          reply: `Black hole ki gravity itni zyada hoti hai ke roshni bhi iske event horizon ke gird mur jati hai.`
+        };
+      }
+
+      return null;
+    }
+
+    // Gemini API Call for Real AI Conversations
+    async function askGeminiBrain(query) {
+      const historyContext = chatMemory.slice(-6).map(m => `${m.role === 'user' ? userName : assistantName}: ${m.text}`).join('\n');
+      const systemPrompt = `You are ${assistantName}, a friendly, smart holographic voice & visual assistant for ${userName}. Reply concisely (2-3 sentences max) in natural Roman Urdu or English matching the user's language so it sounds great spoken aloud. Recent chat:\n${historyContext}`;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `${systemPrompt}\n\nUser: ${query}` }] }]
+        })
+      });
+
+      if (!res.ok) throw new Error('API Error');
+      const data = await res.json();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || 'Maaf kijiye, jawab samajh nahi aaya.';
+    }
+
+    async function processQuery(q) {
+      if (!q) return;
+      saveMemoryEntry('user', q);
+      setState('thinking');
+
+      // 1. Check local greetings, app openers, APK hooks & blueprints first
+      const localAction = checkDeviceCommands(q);
+      if (localAction) {
+        setTimeout(() => {
+          drawBlueprint(localAction.visual, q);
+          aiCaption.textContent = localAction.reply;
+          saveMemoryEntry('ai', localAction.reply);
+          speakText(localAction.reply);
+        }, 400);
+        return;
+      }
+
+      // 2. If Gemini API key is set, get real AI response
+      if (geminiApiKey) {
+        try {
+          const aiReply = await askGeminiBrain(q);
+          drawBlueprint('wave', q);
+          aiCaption.textContent = aiReply;
+          saveMemoryEntry('ai', aiReply);
+          speakText(aiReply);
+          return;
+        } catch (err) {
+          const errMsg = `${userName}, AI server se rabta nahi ho saka. Internet ya API key check karein.`;
+          drawBlueprint('wave', 'CONNECTION ERROR');
+          aiCaption.textContent = errMsg;
+          speakText(errMsg);
+          return;
+        }
+      }
+
+      // 3. Smart fallback if no API key entered yet
+      const fallbackReply = `${userName}, maine aapka sawal "${q}" sun liya hai. Mukammal AI jawabon ke liye upar Settings (⚙️) mein apni free Gemini API key paste karein.`;
+      drawBlueprint('wave', q);
+      aiCaption.textContent = fallbackReply;
+      saveMemoryEntry('ai', fallbackReply);
+      speakText(fallbackReply);
     }
 
     function handleTextAsk() {
@@ -763,30 +923,19 @@
       processQuery(val);
     }
 
-    function processQuery(q) {
-      const lower = q.toLowerCase();
-      if (lower.includes('starship') || lower.includes('rocket')) runVisualCommand('starship', q);
-      else if (lower.includes('black hole')) runVisualCommand('blackhole', q);
-      else if (lower.includes('fusion') || lower.includes('reactor')) runVisualCommand('reactor', q);
-      else if (lower.includes('mars')) runVisualCommand('mars', q);
-      else runVisualCommand('custom', q);
-    }
-
-    // Web Speech API Voice Recognition
     function toggleVoice() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
-        alert('Voice recognition is not supported in this browser. Please use Chrome or type below.');
+        alert('Voice recognition is browser mein support nahi hai. Chrome istemal karein ya neeche type karein.');
         return;
       }
-
       if (isListening && recognition) {
         recognition.stop();
         return;
       }
 
       recognition = new SpeechRecognition();
-      recognition.lang = 'en-US';
+      recognition.lang = voiceLang;
       recognition.interimResults = false;
 
       recognition.onstart = () => {
@@ -817,12 +966,17 @@
     function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
     function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
     function saveSettings() {
-      const val = document.getElementById('nameInput').value.trim();
-      if (val) {
-        assistantName = val;
-        localStorage.setItem('holo_ai_name', val);
-        updateNameUI();
-      }
+      assistantName = document.getElementById('nameInput').value.trim() || 'love';
+      userName = document.getElementById('userNameInput').value.trim() || 'Shahzada';
+      voiceLang = document.getElementById('langSelect').value;
+      geminiApiKey = document.getElementById('apiKeyInput').value.trim();
+
+      localStorage.setItem('holo_ai_name', assistantName);
+      localStorage.setItem('holo_user_name', userName);
+      localStorage.setItem('holo_voice_lang', voiceLang);
+      localStorage.setItem('holo_gemini_key', geminiApiKey);
+
+      syncUI();
       closeSettings();
     }
   </script>
