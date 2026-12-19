@@ -1,1 +1,166 @@
 
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Voice AI Assistant</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body {
+      margin: 0; background: #0f172a; color: #f8fafc;
+      display: flex; flex-direction: column; height: 100vh;
+    }
+    header {
+      padding: 15px; background: #1e293b; text-align: center;
+      border-bottom: 1px solid #334155;
+    }
+    header h2 { margin: 0 0 10px 0; font-size: 1.2rem; }
+    .controls {
+      display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+    }
+    input, select, button {
+      padding: 10px 14px; border-radius: 8px; border: 1px solid #475569;
+      background: #0f172a; color: #fff; font-size: 0.95rem;
+    }
+    button { background: #2563eb; border: none; cursor: pointer; font-weight: bold; }
+    button:hover { background: #1d4ed8; }
+    #chatBox {
+      flex: 1; overflow-y: auto; padding: 15px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .msg {
+      max-width: 80%; padding: 12px 16px; border-radius: 14px;
+      line-height: 1.5; font-size: 1rem;
+    }
+    .user { align-self: flex-end; background: #2563eb; }
+    .ai { align-self: flex-start; background: #1e293b; border: 1px solid #334155; }
+    footer {
+      padding: 12px; background: #1e293b; display: flex; gap: 8px;
+      border-top: 1px solid #334155;
+    }
+    #textInput { flex: 1; }
+    #micBtn { background: #10b981; font-size: 1.1rem; }
+    #micBtn.listening { background: #ef4444; animation: pulse 1s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h2>🎙️ میرا پرسنل وائس اسسٹنٹ</h2>
+    <div class="controls">
+      <input type="password" id="apiKey" placeholder="اپنی Gemini API Key یہاں پیسٹ کریں" />
+      <select id="langSelect">
+        <option value="ur-PK">اردو (Urdu)</option>
+        <option value="en-US">English</option>
+      </select>
+    </div>
+  </header>
+
+  <div id="chatBox">
+    <div class="msg ai">السلام علیکم! اوپر اپنی Gemini API Key لگائیں، زبان منتخب کریں اور مائیک دبا کر بات شروع کریں۔</div>
+  </div>
+
+  <footer>
+    <button id="micBtn" title="بولیں">🎤</button>
+    <input type="text" id="textInput" placeholder="یہاں لکھیں یا مائیک دبائیں..." />
+    <button id="sendBtn">بھیجیں</button>
+  </footer>
+
+  <script>
+    const apiKeyInput = document.getElementById('apiKey');
+    const langSelect = document.getElementById('langSelect');
+    const chatBox = document.getElementById('chatBox');
+    const textInput = document.getElementById('textInput');
+    const micBtn = document.getElementById('micBtn');
+    const sendBtn = document.getElementById('sendBtn');
+
+    apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
+    apiKeyInput.addEventListener('change', () => {
+      localStorage.setItem('gemini_api_key', apiKeyInput.value.trim());
+    });
+
+    function addMessage(text, sender) {
+      const div = document.createElement('div');
+      div.className = `msg ${sender}`;
+      div.dir = /[\u0600-\u06FF]/.test(text) ? 'rtl' : 'ltr';
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function speak(text) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = langSelect.value;
+      utterance.rate = 1;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    async function askAI(prompt) {
+      const key = apiKeyInput.value.trim();
+      if (!key) {
+        alert('براہ کرم پہلے اوپر اپنی Gemini API Key درج کریں!');
+        return;
+      }
+
+      addMessage(prompt, 'user');
+      textInput.value = '';
+
+      const langInstruction = langSelect.value === 'ur-PK'
+        ? 'جواب ہمیشہ سادہ، قدرتی اور مختصر اردو میں دیں تاکہ سننے میں اچھا لگے۔'
+        : 'Reply in concise, natural conversational English suitable for voice output.';
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `${langInstruction}\n\nUser: ${prompt}` }] }]
+            })
+          }
+        );
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'معذرت، جواب حاصل نہیں ہو سکا۔';
+        addMessage(reply, 'ai');
+        speak(reply);
+      } catch (err) {
+        addMessage('نیٹ ورک یا API Key میں مسئلہ ہے۔ دوبارہ چیک کریں۔', 'ai');
+      }
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.interimResults = false;
+
+      micBtn.addEventListener('click', () => {
+        recognition.lang = langSelect.value;
+        recognition.start();
+        micBtn.classList.add('listening');
+      });
+
+      recognition.onresult = (event) => {
+        const spokenText = event.results[0][0].transcript;
+        micBtn.classList.remove('listening');
+        askAI(spokenText);
+      };
+
+      recognition.onerror = () => micBtn.classList.remove('listening');
+      recognition.onend = () => micBtn.classList.remove('listening');
+    } else {
+      micBtn.style.display = 'none';
+    }
+
+    sendBtn.addEventListener('click', () => {
+      if (textInput.value.trim()) askAI(textInput.value.trim());
+    });
+    textInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter' && textInput.value.trim()) askAI(textInput.value.trim());
+    });
+  </script>
+</body>
+</html>
