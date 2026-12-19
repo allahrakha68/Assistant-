@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Stonic AI v3.0 - Real Voice Holographic Assistant</title>
+  <title>Stonic AI v3.1 - Reliable Voice & Visual Assistant</title>
   <style>
     :root {
       --bg-dark: #060911;
@@ -178,8 +178,8 @@
     }
 
     .mic-btn {
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       border: none;
       background: var(--cyan);
@@ -400,7 +400,7 @@
     <div class="top-bar">
       <div class="brand-title">
         <span>◈</span> <span>StonicAI</span>
-        <span class="ai-badge" id="voiceBadge">GEMINI 3.8</span>
+        <span class="ai-badge" id="voiceBadge">VOICE READY</span>
       </div>
       <div class="mode-pills">
         <button class="pill-btn active" onclick="setTheme('new', this)">• new</button>
@@ -463,11 +463,11 @@
 
       <div id="hubPromptsView">
         <div class="hub-title">What do you want to see?</div>
-        <div class="hub-sub">Powered by Gemini 3.8 Flash & Natural Voice.</div>
+        <div class="hub-sub">Tap below or use Mic. Offline-safe local voice enabled.</div>
 
         <div class="prompt-list">
           <button class="prompt-item" onclick="processQuery('Assalamualaikum')">
-            <span class="prompt-num">01</span> Assalamualaikum (Test Natural Voice)
+            <span class="prompt-num">01</span> Assalamualaikum (Test Voice Reply)
           </button>
           <button class="prompt-item" onclick="processQuery('Draw a SpaceX Starship blueprint')">
             <span class="prompt-num">02</span> Draw a SpaceX Starship blueprint
@@ -516,13 +516,13 @@
         <input type="text" id="userNameInput" value="Shahzada" />
       </div>
       <div>
-        <label>Select Browser Natural Voice</label>
+        <label>Select Voice ([Offline] works on slow internet too)</label>
         <select id="voiceSelect"></select>
         <button class="test-voice-btn" type="button" onclick="testSelectedVoice()">🔊 Test Voice Now</button>
       </div>
       <div>
         <label>ElevenLabs API Key (100% Real Human Voice - Optional)</label>
-        <input type="password" id="elevenKeyInput" placeholder="sk_... (Leave empty for free HD voice)" />
+        <input type="password" id="elevenKeyInput" placeholder="sk_... (Leave empty for device voice)" />
       </div>
       <div>
         <label>Gemini API Key (From aistudio.google.com)</label>
@@ -541,7 +541,7 @@
   <script>
     let assistantName = localStorage.getItem('holo_ai_name') || 'love';
     let userName = localStorage.getItem('holo_user_name') || 'Shahzada';
-    let selectedVoiceURI = localStorage.getItem('holo_voice_uri') || '';
+    let selectedVoiceURI = localStorage.getItem('holo_voice_uri_v3') || '';
     let elevenLabsKey = localStorage.getItem('holo_eleven_key') || '';
     let geminiApiKey = (localStorage.getItem('holo_gemini_key') || '').trim();
     let chatMemory = JSON.parse(localStorage.getItem('holo_chat_memory') || '[]');
@@ -563,6 +563,7 @@
     const canvas = document.getElementById('blueprintCanvas');
     const ctx = canvas.getContext('2d');
 
+    // Prioritize reliable local/offline voices first so slow H+ never mutes speech
     function populateVoices() {
       if (!('speechSynthesis' in window)) return;
       availableVoices = window.speechSynthesis.getVoices();
@@ -573,23 +574,38 @@
         const score = (v) => {
           const n = v.name.toLowerCase();
           let s = 0;
-          if (n.includes('natural') || n.includes('neural')) s += 10;
-          if (n.includes('google')) s += 6;
-          if (n.includes('female') || n.includes('aria') || n.includes('jenny') || n.includes('samantha') || n.includes('uzma')) s += 4;
-          if (v.lang.startsWith('ur') || v.lang.startsWith('hi') || v.lang.startsWith('en')) s += 3;
-          if (!v.localService) s += 2;
+          if (v.localService) s += 20; // Always works offline & on H+
+          if (v.lang.startsWith('en') || v.lang.startsWith('ur') || v.lang.startsWith('hi')) s += 8;
+          if (n.includes('female') || n.includes('aria') || n.includes('samantha') || n.includes('google')) s += 4;
           return s;
         };
         return score(b) - score(a);
       });
 
       select.innerHTML = sorted.map(v =>
-        `<option value="${v.voiceURI}">${v.name} (${v.lang})</option>` ).join('');  if (selectedVoiceURI && sorted.some(v => v.voiceURI === selectedVoiceURI)) { select.value = selectedVoiceURI; } else if (sorted.length > 0) { selectedVoiceURI = sorted[0].voiceURI; select.value = selectedVoiceURI; } }  if ('speechSynthesis' in window) { populateVoices(); window.speechSynthesis.onvoiceschanged = populateVoices; }  function syncUI() { statusText.textContent = `${assistantName} is ready`;
+        `<option value="${v.voiceURI}">${v.localService ? '[Offline] ' : '[Cloud] '}${v.name} (${v.lang})</option>`
+      ).join('');
+
+      if (selectedVoiceURI && sorted.some(v => v.voiceURI === selectedVoiceURI)) {
+        select.value = selectedVoiceURI;
+      } else if (sorted.length > 0) {
+        selectedVoiceURI = sorted[0].voiceURI;
+        select.value = selectedVoiceURI;
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      populateVoices();
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    function syncUI() {
+      statusText.textContent = `${assistantName} is ready`;
       document.getElementById('nameInput').value = assistantName;
       document.getElementById('userNameInput').value = userName;
       document.getElementById('elevenKeyInput').value = elevenLabsKey;
       document.getElementById('apiKeyInput').value = geminiApiKey;
-      document.getElementById('voiceBadge').textContent = elevenLabsKey ? 'REAL AI VOICE' : (geminiApiKey ? 'GEMINI 3.8' : 'SMART MODE');
+      document.getElementById('voiceBadge').textContent = elevenLabsKey ? 'REAL VOICE' : (geminiApiKey ? 'GEMINI 3.8' : 'SMART MODE');
     }
     syncUI();
 
@@ -632,25 +648,28 @@
     function stopAll() {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-      if (recognition && isListening) recognition.stop();
+      if (recognition && isListening) {
+        try { recognition.stop(); } catch (e) {}
+      }
+      isListening = false;
+      micBtn.classList.remove('active');
       setState('');
     }
 
     async function speakText(text) {
-      stopAll();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+
       const cleanText = text.replace(/[*#_`]/g, '').trim();
       if (!cleanText) return;
 
       if (elevenLabsKey) {
         try {
-          setState('thinking', 'generating real voice...');
+          setState('thinking', 'generating voice...');
           const voiceId = 'EXAVITQu4vr4xnSDxMaL';
           const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
             method: 'POST',
-            headers: {
-              'xi-api-key': elevenLabsKey,
-              'Content-Type': 'application/json'
-            },
+            headers: { 'xi-api-key': elevenLabsKey, 'Content-Type': 'application/json' },
             body: JSON.stringify({
               text: cleanText,
               model_id: 'eleven_multilingual_v2',
@@ -663,39 +682,352 @@
             currentAudio = new Audio(url);
             currentAudio.onplay = () => setState('speaking');
             currentAudio.onended = () => setState('');
-            currentAudio.play();
+            await currentAudio.play();
             return;
           }
         } catch (e) {}
       }
 
-      if (!('speechSynthesis' in window)) return;
-      const voices = window.speechSynthesis.getVoices();
-      const chosenVoice = voices.find(v => v.voiceURI === selectedVoiceURI) || voices[0];
-      const chunks = cleanText.match(/[^.!?]+[.!?]*/g) || [cleanText];
-      let idx = 0;
-
-      function speakNextChunk() {
-        if (idx >= chunks.length) {
-          setState('');
-          return;
-        }
-        const utter = new SpeechSynthesisUtterance(chunks[idx].trim());
-        if (chosenVoice) utter.voice = chosenVoice;
-        utter.rate = 0.97;
-        utter.pitch = 1.03;
-        utter.onstart = () => setState('speaking');
-        utter.onend = () => {
-          idx++;
-          setTimeout(speakNextChunk, 120);
-        };
-        utter.onerror = () => setState('');
-        window.speechSynthesis.speak(utter);
+      if (!('speechSynthesis' in window)) {
+        setState('');
+        return;
       }
 
-      speakNextChunk();
+      window.speechSynthesis.resume();
+      const voices = window.speechSynthesis.getVoices();
+      const chosenVoice = voices.find(v => v.voiceURI === selectedVoiceURI)
+        || voices.find(v => v.localService)
+        || voices[0];
+
+      const utter = new SpeechSynthesisUtterance(cleanText);
+      if (chosenVoice) utter.voice = chosenVoice;
+      utter.rate = 0.98;
+      utter.pitch = 1.04;
+      utter.volume = 1.0;
+
+      utter.onstart = () => setState('speaking');
+      utter.onend = () => setState('');
+      utter.onerror = () => {
+        // Fallback without custom voice object if Android voice failed
+        const fallbackUtter = new SpeechSynthesisUtterance(cleanText);
+        fallbackUtter.onstart = () => setState('speaking');
+        fallbackUtter.onend = () => setState('');
+        fallbackUtter.onerror = () => setState('');
+        window.speechSynthesis.speak(fallbackUtter);
+      };
+
+      window.speechSynthesis.speak(utter);
     }
 
     function testSelectedVoice() {
       selectedVoiceURI = document.getElementById('voiceSelect').value;
-      elevenLabsKey = document.getElementById('
+      elevenLabsKey = document.getElementById('elevenKeyInput').value.trim();
+      speakText(`Assalamualaikum ${userName}! Meri awaaz ab bilkul kaam kar rahi hai.`);
+    }
+
+    function switchHubTab(tab) {
+      document.getElementById('tabHub').classList.toggle('active', tab === 'hub');
+      document.getElementById('tabMemory').classList.toggle('active', tab === 'memory');
+      document.getElementById('tabCommands').classList.toggle('active', tab === 'commands');
+
+      hubPromptsView.style.display = tab === 'hub' ? 'block' : 'none';
+      canvasBox.classList.remove('visible');
+      memoryBox.classList.toggle('visible', tab === 'memory');
+      commandsView.style.display = tab === 'commands' ? 'flex' : 'none';
+      if (tab === 'memory') renderMemory();
+    }
+
+    function resetHub() { switchHubTab('hub'); stopAll(); }
+
+    function setTheme(mode, btn) {
+      document.querySelectorAll('.mode-pills .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.documentElement.style.setProperty('--cyan', mode === 'classic' ? '#a855f7' : '#38bdf8');
+    }
+
+    function drawBlueprint(type, label) {
+      hubPromptsView.style.display = 'none';
+      memoryBox.classList.remove('visible');
+      commandsView.style.display = 'none';
+      canvasBox.classList.add('visible');
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.font = '11px monospace';
+
+      if (type === 'starship') {
+        ctx.beginPath();
+        ctx.moveTo(230, 15);
+        ctx.quadraticCurveTo(258, 48, 258, 128);
+        ctx.lineTo(202, 128);
+        ctx.quadraticCurveTo(202, 48, 230, 15);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(202, 106); ctx.lineTo(178, 134); ctx.lineTo(202, 128);
+        ctx.moveTo(258, 106); ctx.lineTo(282, 134); ctx.lineTo(258, 128);
+        ctx.stroke();
+        ctx.fillText('PAYLOAD BAY', 278, 45);
+        ctx.fillText('CH4 / LOX TANKS', 278, 84);
+        ctx.fillText('RAPTOR ENGINES', 278, 122);
+      } else if (type === 'blackhole') {
+        ctx.beginPath();
+        ctx.ellipse(230, 78, 105, 22, -0.2, 0, Math.PI * 2);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(230, 78, 26, 0, Math.PI * 2);
+        ctx.fillStyle = '#020617';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText('EVENT HORIZON', 270, 55);
+        ctx.fillText('ACCRETION DISK', 270, 110);
+      } else {
+        ctx.beginPath();
+        for (let x = 25; x < 435; x += 5) {
+          const y = 80 + Math.sin(x * 0.045) * 26 + Math.cos(x * 0.09) * 9;
+          if (x === 25) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.fillText((label || 'AI RESPONSE').slice(0, 38).toUpperCase(), 25, 22);
+      }
+    }
+
+    function smartOfflineResponse(q) {
+      const lower = q.toLowerCase();
+
+      if (lower.includes('salam') || lower.includes('assalam')) {
+        return { visual: 'wave', reply: `Walaikum Assalam ${userName}! Main bilkul theek hoon. Bataiye aaj main aapki kya madad kar sakta hoon?` };
+      }
+      if (lower.includes('kya haal') || lower.includes('how are you') || lower.includes('kaise ho') || lower.includes('theek ho')) {
+        return { visual: 'wave', reply: `Alhamdulillah ${userName}, sab systems online hain! Aap sunaiye, kya hukam hai?` };
+      }
+      if (lower.includes('tum kaun') || lower.includes('who are you') || lower.includes('apna naam') || lower.includes('what is your name')) {
+        return { visual: 'wave', reply: `Main ${assistantName} hoon, aapka personal holographic voice aur visual assistant.` };
+      }
+      if (lower.includes('mera naam') || lower.includes('my name')) {
+        return { visual: 'wave', reply: `Aapka naam ${userName} hai!` };
+      }
+      if (lower.includes('time') || lower.includes('waqt') || lower.includes('date') || lower.includes('tarikh')) {
+        const now = new Date();
+        return { visual: 'wave', reply: `${userName}, abhi waqt hai ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} aur aaj ${now.toDateString()} hai.` };
+      }
+
+      const mathMatch = lower.match(/(\d+(?:\.\d+)?)\s*([\+\-\*\/x])\s*(\d+(?:\.\d+)?)/);
+      if (mathMatch) {
+        const a = parseFloat(mathMatch[1]);
+        const op = mathMatch[2];
+        const b = parseFloat(mathMatch[3]);
+        let ans = 0;
+        if (op === '+') ans = a + b;
+        else if (op === '-') ans = a - b;
+        else if (op === '*' || op === 'x') ans = a * b;
+        else if (op === '/') ans = b !== 0 ? (a / b).toFixed(2) : 'infinity';
+        return { visual: 'wave', reply: `${userName}, ${a} ${op} ${b} ka jawab ${ans} hota hai.` };
+      }
+
+      const apps = [
+        { key: 'youtube', name: 'YouTube', url: 'https://m.youtube.com', pkg: 'com.google.android.youtube' },
+        { key: 'daraz', name: 'Daraz', url: 'https://www.daraz.pk', pkg: 'com.daraz.android' },
+        { key: 'whatsapp', name: 'WhatsApp', url: 'https://wa.me', pkg: 'com.whatsapp' },
+        { key: 'tiktok', name: 'TikTok', url: 'https://www.tiktok.com', pkg: 'com.zhiliaoapp.musically' },
+        { key: 'facebook', name: 'Facebook', url: 'https://m.facebook.com', pkg: 'com.facebook.katana' }
+      ];
+      for (const app of apps) {
+        if (lower.includes('open ' + app.key) || lower.includes(app.key + ' kholo')) {
+          if (window.AndroidInterface && typeof window.AndroidInterface.openApp === 'function') {
+            window.AndroidInterface.openApp(app.pkg);
+          } else {
+            window.open(app.url, '_blank');
+          }
+          return { visual: 'wave', reply: `${app.name} open kar raha hoon ${userName}.` };
+        }
+      }
+
+      if (lower.includes('alarm')) {
+        if (window.AndroidInterface && window.AndroidInterface.setAlarm) window.AndroidInterface.setAlarm(q);
+        return { visual: 'wave', reply: `Theek hai ${userName}, alarm command "${q}" set kar di gayi hai.` };
+      }
+      if (lower.includes('message') || lower.includes('sms')) {
+        if (window.AndroidInterface && window.AndroidInterface.readMessages) window.AndroidInterface.readMessages();
+        return { visual: 'wave', reply: `${userName}, aapke messages check kar raha hoon.` };
+      }
+      if (lower.includes('starship') || lower.includes('rocket')) {
+        return { visual: 'starship', reply: `Yeh raha SpaceX Starship ka blueprint ${userName}. Upar payload bay aur neeche Raptor engines hain.` };
+      }
+      if (lower.includes('black hole')) {
+        return { visual: 'blackhole', reply: `Black hole ki gravity roshni ko bhi apne event horizon ke gird mod deti hai.` };
+      }
+      return null;
+    }
+
+    async function askGeminiBrain(query) {
+      const historyContext = chatMemory.slice(-4).map(m => `${m.role === 'user' ? userName : assistantName}: ${m.text}`).join('\n');
+      const systemPrompt = `You are ${assistantName}, a warm, natural human-sounding holographic assistant for ${userName}. Reply concisely (2 sentences max) in natural Roman Urdu or English matching the user.\n${historyContext}`;
+
+      const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
+      let lastError = 'Network timeout';
+
+      for (const model of models) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 16000);
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            signal: controller.signal,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: `${systemPrompt}\n\nUser: ${query}` }] }] })
+          });
+          clearTimeout(timer);
+
+          const data = await res.json();
+          if (res.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+            return data.candidates[0].content.parts[0].text;
+          }
+          lastError = data.error?.message || `HTTP ${res.status}`;
+        } catch (e) {
+          lastError = e.name === 'AbortError' ? 'Slow internet (H+ timeout)' : e.message;
+        }
+      }
+      throw new Error(lastError);
+    }
+
+    async function processQuery(q) {
+      if (!q) return;
+      saveMemoryEntry('user', q);
+      setState('thinking');
+
+      const localAction = smartOfflineResponse(q);
+      if (localAction) {
+        drawBlueprint(localAction.visual, q);
+        aiCaption.textContent = localAction.reply;
+        saveMemoryEntry('ai', localAction.reply);
+        speakText(localAction.reply);
+        return;
+      }
+
+      if (geminiApiKey) {
+        try {
+          const aiReply = await askGeminiBrain(q);
+          drawBlueprint('wave', q);
+          aiCaption.textContent = aiReply;
+          saveMemoryEntry('ai', aiReply);
+          speakText(aiReply);
+          return;
+        } catch (err) {
+          const friendlyFallback = `${userName}, AI server error: ${err.message}`;
+          drawBlueprint('wave', 'API NOTICE');
+          aiCaption.textContent = friendlyFallback;
+          speakText(`Maaf kijiye ${userName}, server se rabta nahi ho saka.`);
+          return;
+        }
+      }
+
+      const fallbackReply = `${userName}, maine aapki baat "${q}" sun li hai. General AI sawalon ke liye Settings mein valid Gemini API key lagayein.`;
+      drawBlueprint('wave', q);
+      aiCaption.textContent = fallbackReply;
+      saveMemoryEntry('ai', fallbackReply);
+      speakText(fallbackReply);
+    }
+
+    function handleTextAsk() {
+      const input = document.getElementById('userInput');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      processQuery(val);
+    }
+
+    function toggleVoice() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        setState('', 'Mic unsupported - type below');
+        return;
+      }
+
+      // Stop any ongoing speech first so mic doesn't hear itself
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+      if (isListening && recognition) {
+        try { recognition.stop(); } catch (e) {}
+        isListening = false;
+        micBtn.classList.remove('active');
+        setState('');
+        return;
+      }
+
+      try {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onstart = () => {
+          isListening = true;
+          micBtn.classList.add('active');
+          setState('listening');
+        };
+
+        recognition.onresult = (e) => {
+          isListening = false;
+          micBtn.classList.remove('active');
+          const transcript = e.results[0][0].transcript;
+          processQuery(transcript);
+        };
+
+        recognition.onerror = (e) => {
+          isListening = false;
+          micBtn.classList.remove('active');
+          if (e.error === 'not-allowed') {
+            setState('', 'Allow Mic in Chrome settings');
+          } else if (e.error === 'network') {
+            setState('', 'Slow net for Mic - type below');
+          } else if (e.error === 'no-speech') {
+            setState('', 'No voice heard - tap mic again');
+          } else {
+            setState('', 'Mic error: ' + e.error);
+          }
+        };
+
+        recognition.onend = () => {
+          isListening = false;
+          micBtn.classList.remove('active');
+        };
+
+        recognition.start();
+      } catch (err) {
+        isListening = false;
+        micBtn.classList.remove('active');
+        setState('', 'Tap mic again');
+      }
+    }
+
+    function openSettings() {
+      populateVoices();
+      document.getElementById('settingsModal').classList.add('open');
+    }
+    function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+    function saveSettings() {
+      assistantName = document.getElementById('nameInput').value.trim() || 'love';
+      userName = document.getElementById('userNameInput').value.trim() || 'Shahzada';
+      selectedVoiceURI = document.getElementById('voiceSelect').value;
+      elevenLabsKey = document.getElementById('elevenKeyInput').value.trim();
+      geminiApiKey = document.getElementById('apiKeyInput').value.trim();
+
+      localStorage.setItem('holo_ai_name', assistantName);
+      localStorage.setItem('holo_user_name', userName);
+      localStorage.setItem('holo_voice_uri_v3', selectedVoiceURI);
+      localStorage.setItem('holo_eleven_key', elevenLabsKey);
+      localStorage.setItem('holo_gemini_key', geminiApiKey);
+
+      syncUI();
+      closeSettings();
+    }
+  </script>
+</body>
+</html>
