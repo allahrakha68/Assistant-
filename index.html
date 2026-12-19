@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Voice AI Assistant</title>
+  <title>Dr Shahzada AI Assistant</title>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
     body {
@@ -51,7 +51,7 @@
 <body>
 
   <header>
-    <h2>🎙️ میرا پرسنل وائس اسسٹنٹ</h2>
+    <h2>🎙️ Dr Shahzada AI Assistant</h2>
     <div class="controls">
       <input type="password" id="apiKey" placeholder="اپنی Gemini API Key یہاں پیسٹ کریں" />
       <select id="langSelect">
@@ -62,7 +62,7 @@
   </header>
 
   <div id="chatBox">
-    <div class="msg ai">السلام علیکم! اوپر اپنی Gemini API Key لگائیں، زبان منتخب کریں اور مائیک دبا کر بات شروع کریں۔</div>
+    <div class="msg ai">السلام علیکم! میں نور ہوں، آپ کا ذاتی وائس اسسٹنٹ۔ مائیک دبا کر بات شروع کریں۔</div>
   </div>
 
   <footer>
@@ -78,6 +78,10 @@
     const textInput = document.getElementById('textInput');
     const micBtn = document.getElementById('micBtn');
     const sendBtn = document.getElementById('sendBtn');
+
+    // یہاں اپنا پسندیدہ نام اور تعارف تبدیل کر سکتے ہیں
+    const ASSISTANT_IDENTITY_UR = 'آپ کا نام "نور" ہے اور آپ ڈاکٹر شہزادہ (Dr. Shahzada) کے ذاتی AI وائس اسسٹنٹ ہیں۔ جب کوئی آپ کا نام یا تعارف پوچھے تو خوش اخلاقی سے بتائیں کہ میرا نام نور ہے اور میں ڈاکٹر شہزادہ کا پرسنل اسسٹنٹ ہوں، ہر کام میں مدد کے لیے حاضر ہوں۔';
+    const ASSISTANT_IDENTITY_EN = 'Your name is "Noor" and you are Dr. Shahzada\'s personal AI voice assistant. When asked your name or introduction, politely introduce yourself as Noor, Dr. Shahzada\'s personal assistant.';
 
     apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
     apiKeyInput.addEventListener('input', () => {
@@ -162,8 +166,8 @@
       textInput.value = '';
 
       const langInstruction = langSelect.value === 'ur-PK'
-        ? 'جواب ہمیشہ سادہ، قدرتی اور مختصر اردو میں دیں تاکہ سننے میں اچھا لگے۔'
-        : 'Reply in concise, natural conversational English suitable for voice output.';
+        ? `${ASSISTANT_IDENTITY_UR} جواب ہمیشہ سادہ، قدرتی اور مختصر اردو میں دیں تاکہ سننے میں اچھا لگے۔`
+        : `${ASSISTANT_IDENTITY_EN} Reply in concise, natural conversational English suitable for voice output.`;
 
       const fullPrompt = `${langInstruction}\n\nUser: ${prompt}`;
 
