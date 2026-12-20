@@ -14,45 +14,33 @@
     .pill { padding: 5px 11px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid #243652; background: #111d30; color: #94a3b8; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
     .pill.mic-on { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #6ee7b7; }
     .pill.active { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #7dd3fc; }
-    
-    /* AI Avatar Container & Real Talking Animation */
-    .avatar-wrap { position: relative; height: 195px; border-radius: 14px; background: #08101e; border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .avatar-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 0.3s ease;
-    }
-    /* Lip and face animation effect when talking */
-    .speaking-active .avatar-img {
-      animation: talkPulse 0.4s infinite alternate ease-in-out;
-    }
+
+    .avatar-wrap { position: relative; height: 225px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #08101e 80%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .avatar-img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; transition: transform 0.25s ease, filter 0.25s ease; }
+    .speaking-active .avatar-img { animation: talkPulse 0.35s infinite alternate ease-in-out; }
     @keyframes talkPulse {
-      0% { transform: scale(1.0); filter: brightness(1.05) contrast(1.0); }
-      100% { transform: scale(1.02); filter: brightness(1.1) contrast(1.02); }
+      0% { transform: scale(1.0); filter: brightness(1.03); }
+      100% { transform: scale(1.035); filter: brightness(1.12); }
     }
-    .avatar-glow {
-      position: absolute;
-      top: 0; left: 0; right: 0; bottom: 0;
-      box-shadow: inset 0 0 35px rgba(56, 189, 248, 0.3);
-      pointer-events: none;
-      border-radius: 14px;
+    .mouth-wave {
+      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+      display: none; align-items: center; gap: 4px; background: rgba(7, 13, 23, 0.75);
+      padding: 4px 12px; border-radius: 20px; border: 1px solid #38bdf8;
     }
-    .speaking-active .avatar-glow {
-      animation: glowPulse 1.2s infinite ease-in-out;
-    }
-    @keyframes glowPulse {
-      0%, 100% { box-shadow: inset 0 0 30px rgba(56, 189, 248, 0.4); }
-      50% { box-shadow: inset 0 0 50px rgba(56, 189, 248, 0.7); }
-    }
+    .speaking-active .mouth-wave { display: flex; }
+    .bar { width: 3px; height: 10px; background: #38bdf8; border-radius: 2px; animation: eq 0.4s infinite alternate; }
+    .bar:nth-child(2) { animation-delay: 0.1s; height: 16px; }
+    .bar:nth-child(3) { animation-delay: 0.2s; height: 12px; }
+    .bar:nth-child(4) { animation-delay: 0.3s; height: 18px; }
+    @keyframes eq { 0% { transform: scaleY(0.4); } 100% { transform: scaleY(1.2); } }
 
     .status-bar { margin-top: 10px; background: #09111e; border: 1px solid #1c2c44; border-radius: 24px; padding: 8px 14px; display: flex; align-items: center; justify-content: center; gap: 10px; }
-    .mic-btn { width: 32px; height: 32px; border-radius: 50%; border: none; background: #38bdf8; color: #04101d; font-weight: bold; cursor: pointer; font-size: 15px; }
+    .mic-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: #38bdf8; color: #04101d; font-weight: bold; cursor: pointer; font-size: 16px; }
     .status-text { font-size: 13px; color: #cbd5e1; }
     .tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .hub-screen { background: #070e1a; border: 1px solid #1a2940; border-radius: 12px; padding: 12px; min-height: 145px; display: flex; flex-direction: column; justify-content: space-between; }
+    .hub-screen { background: #070e1a; border: 1px solid #1a2940; border-radius: 12px; padding: 12px; min-height: 140px; display: flex; flex-direction: column; justify-content: space-between; }
     .hub-label { font-size: 11px; letter-spacing: 1px; color: #38bdf8; text-transform: uppercase; margin-bottom: 6px; }
-    .wave { width: 100%; height: 42px; margin: 4px 0; }
+    .wave { width: 100%; height: 40px; margin: 4px 0; }
     .response-box { background: #0d1829; border: 1px solid #223552; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; color: #f1f5f9; }
     .input-row { display: flex; gap: 8px; margin-top: 10px; }
     .input-row input { flex: 1; background: #09111e; border: 1px solid #223552; border-radius: 10px; padding: 11px 12px; color: #f8fafc; font-size: 14px; outline: none; }
@@ -69,12 +57,13 @@
 
   <div class="card">
     <div class="avatar-wrap" id="avatarContainer">
-      <!-- AI Lady Real Portrait with glowing background -->
-      <img src="https://i.ibb.co/68vSkYtP/2cbd22-5-new-version.jpg" class="avatar-img" id="avatarImage" alt="Stonic AI Assistant" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=400&q=80'" />
-      <div class="avatar-glow"></div>
+      <img src="./1797749553069.jpg" class="avatar-img" id="avatarImage" alt="Stonic AI" />
+      <div class="mouth-wave">
+        <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+      </div>
     </div>
     <div class="status-bar">
-      <button class="mic-btn" onclick="startListening()">🎙</button>
+      <button class="mic-btn" onclick="startNativeMic()">🎙</button>
       <span class="status-text" id="statusText">Listening, Shahzada...</span>
     </div>
   </div>
@@ -103,57 +92,80 @@
   </div>
 
 <script>
-  let autoMic = true;
-  let isSpeaking = false;
+  window.autoMic = true;
+  window.isSpeaking = false;
   let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
-  let recognition = null;
-  let blinkInterval = null;
+  let webRec = null;
 
-  // Eyes Natural Blinking Effect
-  function startBlinking() {
-    if (blinkInterval) clearInterval(blinkInterval);
-    blinkInterval = setInterval(() => {
-      const img = document.getElementById("avatarImage");
-      if (!isSpeaking) {
-        // Natural quick subtle blink illusion
-        img.style.opacity = "0.94";
-        setTimeout(() => { img.style.opacity = "1"; }, 150);
-      }
-    }, 3200);
-  }
+  setInterval(() => {
+    const img = document.getElementById("avatarImage");
+    if (img && !window.isSpeaking) {
+      img.style.filter = "brightness(0.82)";
+      setTimeout(() => { img.style.filter = "brightness(1)"; }, 140);
+    }
+  }, 3400);
+
+  window.onNativeSpeech = function(transcript) {
+    document.getElementById("statusText").innerText = "Heard: " + transcript;
+    handleCommand(transcript);
+  };
+
+  window.startNativeMic = function() {
+    if (!window.autoMic || window.isSpeaking) return;
+    document.getElementById("statusText").innerText = "Listening...";
+
+    if (window.AndroidInterface && window.AndroidInterface.startMic) {
+      window.AndroidInterface.startMic();
+      return;
+    }
+
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
+    try {
+      if (webRec) { try { webRec.abort(); } catch (e) {} }
+      webRec = new SR();
+      webRec.lang = "en-US";
+      webRec.onresult = (e) => {
+        const t = e.results[0][0].transcript;
+        document.getElementById("statusText").innerText = "Heard: " + t;
+        handleCommand(t);
+      };
+      webRec.onend = () => { if (window.autoMic && !window.isSpeaking) setTimeout(window.startNativeMic, 800); };
+      webRec.start();
+    } catch (e) {}
+  };
 
   function speak(text) {
     document.getElementById("responseBox").innerText = text;
     document.getElementById("statusText").innerText = "Speaking...";
-    isSpeaking = true;
+    window.isSpeaking = true;
     document.getElementById("avatarContainer").classList.add("speaking-active");
 
-    if (recognition) {
-      try { recognition.stop(); } catch (e) {}
+    if (window.AndroidInterface && window.AndroidInterface.stopMic) {
+      window.AndroidInterface.stopMic();
     }
 
     if (window.AndroidInterface && window.AndroidInterface.speakReal) {
       window.AndroidInterface.speakReal(text);
-      const waitMs = Math.min(Math.max(text.length * 70, 1800), 6500);
+      const waitMs = Math.min(Math.max(text.length * 75, 2000), 6500);
       setTimeout(() => {
-        isSpeaking = false;
+        window.isSpeaking = false;
         document.getElementById("avatarContainer").classList.remove("speaking-active");
-        document.getElementById("statusText").innerText = autoMic ? "Listening..." : "Mic Paused";
-        if (autoMic) startListening();
+        document.getElementById("statusText").innerText = window.autoMic ? "Listening..." : "Mic Paused";
+        if (window.autoMic) window.startNativeMic();
       }, waitMs);
     } else if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.rate = 0.95;
       utter.onend = () => {
-        isSpeaking = false;
+        window.isSpeaking = false;
         document.getElementById("avatarContainer").classList.remove("speaking-active");
-        document.getElementById("statusText").innerText = autoMic ? "Listening..." : "Mic Paused";
-        if (autoMic) startListening();
+        if (window.autoMic) window.startNativeMic();
       };
       window.speechSynthesis.speak(utter);
     } else {
-      isSpeaking = false;
+      window.isSpeaking = false;
       document.getElementById("avatarContainer").classList.remove("speaking-active");
     }
   }
@@ -162,7 +174,7 @@
     if (!target) return "Kis ko call karni hai? Naam ya number batayein.";
     if (window.AndroidInterface && window.AndroidInterface.makeCall) {
       window.AndroidInterface.makeCall(target);
-      return target + " ko asli phone call mila raha hoon.";
+      return target + " ko asli phone call mila rahi hoon.";
     }
     return "Call milane ke liye app ko Android APK mein kholein.";
   }
@@ -175,7 +187,7 @@
         if (sms.body) {
           lastSmsSender = sms.number || sms.sender || "";
           localStorage.setItem("stonic_last_sender", lastSmsSender);
-          return (sms.sender || "Unknown") + " ka message hai: \"" + sms.body + "\". Aap iska kya reply bhejna chahte hain? Bolein, main bhej doonga.";
+          return (sms.sender || "Unknown") + " ka message hai: \"" + sms.body + "\". Aap iska kya reply bhejna chahte hain? Bolein, main bhej doongi.";
         }
         return "Aapke phone ke inbox mein koi naya SMS nahi mila.";
       } catch (e) {
@@ -241,63 +253,22 @@
   }
 
   function toggleMic() {
-    autoMic = !autoMic;
+    window.autoMic = !window.autoMic;
     const btn = document.getElementById("micToggle");
-    if (autoMic) {
+    if (window.autoMic) {
       btn.className = "pill mic-on";
       btn.innerText = "● Auto Mic ON";
-      startListening();
+      window.startNativeMic();
     } else {
       btn.className = "pill";
       btn.innerText = "○ Auto Mic OFF";
       document.getElementById("statusText").innerText = "Mic Paused";
-      if (recognition) {
-        try { recognition.stop(); } catch (e) {}
-      }
-    }
-  }
-
-  function startListening() {
-    if (!autoMic || isSpeaking) return;
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      document.getElementById("statusText").innerText = "Type command below";
-      return;
-    }
-    try {
-      if (recognition) {
-        try { recognition.abort(); } catch (e) {}
-      }
-      recognition = new SR();
-      recognition.lang = "en-US";
-      recognition.interimResults = false;
-      recognition.onstart = () => {
-        document.getElementById("statusText").innerText = "Listening...";
-      };
-      recognition.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
-        document.getElementById("statusText").innerText = "Heard: " + transcript;
-        handleCommand(transcript);
-      };
-      recognition.onerror = () => {
-        if (autoMic && !isSpeaking) {
-          setTimeout(startListening, 1200);
-        }
-      };
-      recognition.onend = () => {
-        if (autoMic && !isSpeaking) {
-          setTimeout(startListening, 700);
-        }
-      };
-      recognition.start();
-    } catch (e) {
-      if (autoMic && !isSpeaking) setTimeout(startListening, 1500);
+      if (window.AndroidInterface && window.AndroidInterface.stopMic) window.AndroidInterface.stopMic();
     }
   }
 
   window.onload = () => {
-    startBlinking();
-    if (autoMic) setTimeout(startListening, 700);
+    if (window.autoMic) setTimeout(window.startNativeMic, 900);
   };
 </script>
 </body>
