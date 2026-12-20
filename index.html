@@ -1,82 +1,214 @@
-<script>
-(function() {
-  window.lastSmsSender = "";
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StonicAI Assistant</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #070d17; color: #e2e8f0; min-height: 100vh; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: #0d1626; border: 1px solid #1e2d45; border-radius: 16px; padding: 12px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 16px; color: #f8fafc; }
+    .brand-dot { width: 8px; height: 8px; background: #38bdf8; border-radius: 50%; box-shadow: 0 0 8px #38bdf8; }
+    .pill { padding: 5px 11px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid #243652; background: #111d30; color: #94a3b8; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .pill.mic-on { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #6ee7b7; }
+    .pill.active { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #7dd3fc; }
+    .orb-wrap { position: relative; height: 185px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #08101e 75%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .orb { width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffffff, #38bdf8 55%, #0284c7 100%); box-shadow: 0 0 38px rgba(56, 189, 248, 0.75); animation: pulse 2.4s infinite ease-in-out; }
+    @keyframes pulse { 0%, 100% { transform: scale(0.95); } 50% { transform: scale(1.06); } }
+    .status-bar { margin-top: 10px; background: #09111e; border: 1px solid #1c2c44; border-radius: 24px; padding: 8px 14px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .mic-btn { width: 32px; height: 32px; border-radius: 50%; border: none; background: #38bdf8; color: #04101d; font-weight: bold; cursor: pointer; font-size: 15px; }
+    .status-text { font-size: 13px; color: #cbd5e1; }
+    .tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .hub-screen { background: #070e1a; border: 1px solid #1a2940; border-radius: 12px; padding: 12px; min-height: 145px; display: flex; flex-direction: column; justify-content: space-between; }
+    .hub-label { font-size: 11px; letter-spacing: 1px; color: #38bdf8; text-transform: uppercase; margin-bottom: 6px; }
+    .wave { width: 100%; height: 42px; margin: 4px 0; }
+    .response-box { background: #0d1829; border: 1px solid #223552; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; color: #f1f5f9; }
+    .input-row { display: flex; gap: 8px; margin-top: 10px; }
+    .input-row input { flex: 1; background: #09111e; border: 1px solid #223552; border-radius: 10px; padding: 11px 12px; color: #f8fafc; font-size: 14px; outline: none; }
+    .input-row button { background: #38bdf8; color: #04101d; border: none; border-radius: 10px; padding: 0 18px; font-weight: 700; font-size: 14px; cursor: pointer; }
+  </style>
+</head>
+<body>
 
-  // 1. Asli Phone Call Milane Ka Function
-  window.makeRealCall = function(target) {
+  <div class="card topbar">
+    <div class="brand"><span class="brand-dot"></span> StonicAI</div>
+    <button id="micToggle" class="pill mic-on" onclick="toggleMic()">● Auto Mic ON</button>
+    <span class="pill active">• new</span>
+  </div>
+
+  <div class="card">
+    <div class="orb-wrap">
+      <div class="orb" id="orbVisual"></div>
+    </div>
+    <div class="status-bar">
+      <button class="mic-btn" onclick="startListening()">🎙</button>
+      <span class="status-text" id="statusText">Ready for command, Shahzada...</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <span class="pill active" onclick="setMode('hub')">🌐 Visual Hub</span>
+      <span class="pill" onclick="showMemory()">🧠 Memory</span>
+      <span class="pill" onclick="handleCommand('read my messages')">⚡ Read SMS</span>
+    </div>
+
+    <div class="hub-screen">
+      <div class="hub-label" id="hubLabel">LIVE NATIVE BRIDGE</div>
+      <svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none">
+        <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
+      </svg>
+      <div class="response-box" id="responseBox">
+        Assalamualaikum Shahzada! Boliye ya type karein: "Read my messages", "Reply ...", ya "Call Usman".
+      </div>
+    </div>
+
+    <div class="input-row">
+      <input type="text" id="cmdInput" placeholder="Command likhein (e.g. Read my messages)..." onkeydown="if(event.key==='Enter') submitInput()" />
+      <button onclick="submitInput()">Ask</button>
+    </div>
+  </div>
+
+<script>
+  let autoMic = true;
+  let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
+  let recognition = null;
+
+  function speak(text) {
+    document.getElementById("responseBox").innerText = text;
+    document.getElementById("statusText").innerText = "Speaking...";
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "en-US";
+      utter.onend = () => {
+        document.getElementById("statusText").innerText = autoMic ? "Listening..." : "Mic Paused";
+        if (autoMic) startListening();
+      };
+      window.speechSynthesis.speak(utter);
+    }
+  }
+
+  function makeRealCall(target) {
+    if (!target) return "Kis ko call karni hai? Naam ya number batayein.";
     if (window.AndroidInterface && window.AndroidInterface.makeCall) {
       window.AndroidInterface.makeCall(target);
       return target + " ko asli phone call mila raha hoon.";
     }
-    return "Call ke liye app ko APK mein kholein.";
-  };
+    return "Call milane ke liye app ko Android APK mein kholein.";
+  }
 
-  // 2. Phone Ke Asli Inbox Se Aakhri SMS Parhne Ka Function
-  window.readRealSms = function() {
+  function readRealSms() {
     if (window.AndroidInterface && window.AndroidInterface.getLatestSms) {
       try {
         const raw = window.AndroidInterface.getLatestSms();
         const sms = JSON.parse(raw || "{}");
         if (sms.body) {
-          window.lastSmsSender = sms.number || sms.sender;
-          return (sms.sender || "Unknown") + " ka message hai: \"" + sms.body + "\". Aap kya reply bhejna chahte hain? Bolein, main bhej doonga.";
+          lastSmsSender = sms.number || sms.sender || "";
+          localStorage.setItem("stonic_last_sender", lastSmsSender);
+          return (sms.sender || "Unknown") + " ka message hai: \"" + sms.body + "\". Aap iska kya reply bhejna chahte hain? Bolein, main bhej doonga.";
         }
-        return "Aapke inbox mein koi naya message nahi mila.";
+        return "Aapke phone ke inbox mein koi naya SMS nahi mila.";
       } catch (e) {
-        return "SMS parhne mein masla aaya: " + e.message;
+        return "SMS parhne mein error aaya: " + e.message;
       }
     }
-    return "SMS parhne ke liye app ko APK mein kholein.";
-  };
+    return "Asli SMS parhne ke liye app ko Android APK mein kholein.";
+  }
 
-  // 3. Asli SMS Reply Bhejne Ka Function
-  window.sendRealSms = function(replyText) {
+  function sendRealSms(message) {
+    if (!message) return "Reply mein kya likhna hai? Dobara bolein.";
+    if (!lastSmsSender) return "Pehle 'Read my messages' bolein taake sender ka number mil sake.";
     if (window.AndroidInterface && window.AndroidInterface.sendSms) {
-      if (!window.lastSmsSender) {
-        return "Pehle 'Read my messages' bolein taake sender ka number mil sake.";
-      }
-      window.AndroidInterface.sendSms(window.lastSmsSender, replyText);
-      return window.lastSmsSender + " ko message bhej diya gaya hai.";
+      window.AndroidInterface.sendSms(lastSmsSender, message);
+      return lastSmsSender + " ko SMS bhej diya gaya hai: \"" + message + "\"";
     }
-    return "SMS bhejne ke liye app ko APK mein kholein.";
+    return "SMS bhejne ke liye app ko Android APK mein kholein.";
+  }
+
+  function handleCommand(rawCmd) {
+    const cmd = (rawCmd || "").trim();
+    if (!cmd) return;
+    document.getElementById("hubLabel").innerText = cmd.toUpperCase();
+    localStorage.setItem("stonic_last_cmd", cmd);
+
+    const lower = cmd.toLowerCase();
+
+    if (lower.includes("read my message") || lower.includes("read message") || lower.includes("sms parho") || lower.includes("message parho") || lower.includes("kaha pr aya") || lower.includes("kahan par aaya")) {
+      speak(readRealSms());
+      return;
+    }
+
+    if (lower.startsWith("reply ") || lower.startsWith("jawab ") || lower.startsWith("send sms ")) {
+      const msg = cmd.replace(/^(reply|jawab|send sms)\s+/i, "").trim();
+      speak(sendRealSms(msg));
+      return;
+    }
+
+    if (lower.startsWith("call ") || lower.includes("ko call karo") || lower.includes("call lagao")) {
+      const target = cmd.replace(/^call\s+/i, "").replace(/\s*(ko call karo|call lagao).*/i, "").trim();
+      speak(makeRealCall(target));
+      return;
+    }
+
+    speak("Command mil gayi: \"" + cmd + "\". Asli SMS ke liye 'Read my messages', jawab ke liye 'Reply ...', ya call ke liye 'Call [naam]' kahein.");
+  }
+
+  function submitInput() {
+    const input = document.getElementById("cmdInput");
+    const val = input.value.trim();
+    if (!val) return;
+    input.value = "";
+    handleCommand(val);
+  }
+
+  function showMemory() {
+    const lastCmd = localStorage.getItem("stonic_last_cmd") || "Koi command nahi";
+    const sender = lastSmsSender || "Koi sender save nahi";
+    speak("Saved Memory — Aakhri command: " + lastCmd + " | Aakhri SMS number: " + sender);
+  }
+
+  function toggleMic() {
+    autoMic = !autoMic;
+    const btn = document.getElementById("micToggle");
+    if (autoMic) {
+      btn.className = "pill mic-on";
+      btn.innerText = "● Auto Mic ON";
+      startListening();
+    } else {
+      btn.className = "pill";
+      btn.innerText = "○ Auto Mic OFF";
+      if (recognition) recognition.stop();
+    }
+  }
+
+  function startListening() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      document.getElementById("statusText").innerText = "Type command below";
+      return;
+    }
+    try {
+      if (recognition) recognition.stop();
+      recognition = new SR();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      recognition.onstart = () => { document.getElementById("statusText").innerText = "Listening..."; };
+      recognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        document.getElementById("statusText").innerText = "Heard: " + transcript;
+        handleCommand(transcript);
+      };
+      recognition.onerror = () => { document.getElementById("statusText").innerText = "Tap mic or type below"; };
+      recognition.start();
+    } catch (e) {}
+  }
+
+  window.onload = () => {
+    if (autoMic) setTimeout(startListening, 800);
   };
-
-  // 4. Voice / Text Input Ko Intercept Karke Asli Functions Chalana
-  const askBtn = document.querySelector("button");
-  const textInput = document.querySelector("input[type='text'], textarea");
-
-  function handleNativeCommand(cmd) {
-    const text = (cmd || "").trim().toLowerCase();
-    if (!text) return null;
-
-    if (text.includes("read my message") || text.includes("message parho") || text.includes("sms parho") || text.includes("kaha pr aya") || text.includes("kahan par aaya")) {
-      return window.readRealSms();
-    }
-    if (text.startsWith("reply ") || text.startsWith("jawab ")) {
-      const msg = cmd.replace(/^(reply|jawab)\s+/i, "").trim();
-      return window.sendRealSms(msg);
-    }
-    if (text.startsWith("call ") || text.includes("ko call karo")) {
-      const target = cmd.replace(/^call\s+/i, "").replace(/\s*ko call karo.*/i, "").trim();
-      return window.makeRealCall(target);
-    }
-    return null;
-  }
-
-  if (askBtn && textInput) {
-    askBtn.addEventListener("click", function(e) {
-      const reply = handleNativeCommand(textInput.value);
-      if (reply) {
-        e.stopImmediatePropagation();
-        const box = document.querySelector(".response, #response, [class*='msg'], [class*='reply']") || textInput.parentElement.previousElementSibling;
-        if (box) box.innerText = reply;
-        if (window.speechSynthesis) {
-          window.speechSynthesis.cancel();
-          window.speechSynthesis.speak(new SpeechSynthesisUtterance(reply));
-        }
-        textInput.value = "";
-      }
-    }, true);
-  }
-})();
 </script>
+</body>
+</html>
