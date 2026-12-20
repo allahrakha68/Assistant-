@@ -15,16 +15,16 @@
     .pill.mic-on { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #6ee7b7; }
     .pill.active { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #7dd3fc; }
 
-    .avatar-wrap { position: relative; height: 225px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #08101e 80%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .avatar-img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; transition: transform 0.25s ease, filter 0.25s ease; }
+    .avatar-wrap { position: relative; height: 270px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #060d18 85%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .avatar-img { width: 100%; height: 100%; object-fit: contain; object-position: center top; transition: transform 0.25s ease, filter 0.25s ease; }
     .speaking-active .avatar-img { animation: talkPulse 0.35s infinite alternate ease-in-out; }
     @keyframes talkPulse {
       0% { transform: scale(1.0); filter: brightness(1.03); }
-      100% { transform: scale(1.035); filter: brightness(1.12); }
+      100% { transform: scale(1.03); filter: brightness(1.12); }
     }
     .mouth-wave {
       position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
-      display: none; align-items: center; gap: 4px; background: rgba(7, 13, 23, 0.75);
+      display: none; align-items: center; gap: 4px; background: rgba(7, 13, 23, 0.78);
       padding: 4px 12px; border-radius: 20px; border: 1px solid #38bdf8;
     }
     .speaking-active .mouth-wave { display: flex; }
@@ -112,7 +112,7 @@
 
   window.startNativeMic = function() {
     if (!window.autoMic || window.isSpeaking) return;
-    document.getElementById("statusText").innerText = "Listening...";
+    document.getElementById("statusText").innerText = "Starting mic...";
 
     if (window.AndroidInterface && window.AndroidInterface.startMic) {
       window.AndroidInterface.startMic();
@@ -187,7 +187,7 @@
         if (sms.body) {
           lastSmsSender = sms.number || sms.sender || "";
           localStorage.setItem("stonic_last_sender", lastSmsSender);
-          return (sms.sender || "Unknown") + " ka message hai: \"" + sms.body + "\". Aap iska kya reply bhejna chahte hain? Bolein, main bhej doongi.";
+          return (sms.sender || "Unknown") + " ka message hai: \"" + sms.body + "\". Aap iska kya reply bhejna chahte hain? Bolein, main bhej doonga.";
         }
         return "Aapke phone ke inbox mein koi naya SMS nahi mila.";
       } catch (e) {
