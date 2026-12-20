@@ -1,253 +1,102 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>StonicAI Assistant</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #070d17; color: #e2e8f0; min-height: 100vh; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
-    .card { background: #0d1626; border: 1px solid #1e2d45; border-radius: 16px; padding: 12px; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .brand { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 16px; color: #f8fafc; }
-    .brand-dot { width: 8px; height: 8px; background: #38bdf8; border-radius: 50%; box-shadow: 0 0 8px #38bdf8; }
-    .pill { padding: 5px 11px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid #243652; background: #111d30; color: #94a3b8; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
-    .pill.mic-on { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #6ee7b7; }
-    .pill.active { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #7dd3fc; }
-    .orb-wrap { position: relative; height: 185px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #08101e 75%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .orb { width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffffff, #38bdf8 55%, #0284c7 100%); box-shadow: 0 0 38px rgba(56, 189, 248, 0.75); animation: pulse 2.4s infinite ease-in-out; }
-    @keyframes pulse { 0%, 100% { transform: scale(0.95); } 50% { transform: scale(1.06); } }
-    .status-bar { margin-top: 10px; background: #09111e; border: 1px solid #1c2c44; border-radius: 24px; padding: 8px 14px; display: flex; align-items: center; justify-content: center; gap: 10px; }
-    .mic-btn { width: 32px; height: 32px; border-radius: 50%; border: none; background: #38bdf8; color: #04101d; font-weight: bold; cursor: pointer; font-size: 15px; }
-    .status-text { font-size: 13px; color: #cbd5e1; }
-    .tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .hub-screen { background: #070e1a; border: 1px solid #1a2940; border-radius: 12px; padding: 12px; min-height: 145px; display: flex; flex-direction: column; justify-content: space-between; }
-    .hub-label { font-size: 11px; letter-spacing: 1px; color: #38bdf8; text-transform: uppercase; margin-bottom: 6px; }
-    .wave { width: 100%; height: 42px; margin: 4px 0; }
-    .response-box { background: #0d1829; border: 1px solid #223552; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; color: #f1f5f9; }
-    .input-row { display: flex; gap: 8px; margin-top: 10px; }
-    .input-row input { flex: 1; background: #09111e; border: 1px solid #223552; border-radius: 10px; padding: 11px 12px; color: #f8fafc; font-size: 14px; outline: none; }
-    .input-row button { background: #38bdf8; color: #04101d; border: none; border-radius: 10px; padding: 0 18px; font-weight: 700; font-size: 14px; cursor: pointer; }
-  </style>
-</head>
-<body>
+getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+android.os.PowerManager pm = (android.os.PowerManager) getSystemService(android.content.Context.POWER_SERVICE);
+final android.os.PowerManager.WakeLock wakeLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "StonicAI::AlwaysOn");
+wakeLock.acquire();
 
-  <div class="card topbar">
-    <div class="brand"><span class="brand-dot"></span> StonicAI</div>
-    <button id="micToggle" class="pill mic-on" onclick="toggleMic()">● Auto Mic ON</button>
-    <span class="pill active">• 24/7 Live</span>
-  </div>
-
-  <div class="card">
-    <div class="orb-wrap">
-      <div class="orb" id="orbVisual"></div>
-    </div>
-    <div class="status-bar">
-      <button class="mic-btn" onclick="startListening()">🎙</button>
-      <span class="status-text" id="statusText">Listening, Shahzada...</span>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="tabs">
-      <span class="pill active">🌐 Visual Hub</span>
-      <span class="pill" onclick="showMemory()">🧠 Memory</span>
-      <span class="pill" onclick="handleCommand('read my messages')">⚡ Read SMS</span>
-    </div>
-
-    <div class="hub-screen">
-      <div class="hub-label" id="hubLabel">LIVE NATIVE BRIDGE</div>
-      <svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none">
-        <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
-      </svg>
-      <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Boliye ya likhein: "Read my messages", "Reply ...", ya "Call Khursheed".
-      </div>
-    </div>
-
-    <div class="input-row">
-      <input type="text" id="cmdInput" placeholder="Command likhein (e.g. Call Khursheed)..." onkeydown="if(event.key==='Enter') submitInput()" />
-      <button onclick="submitInput()">Ask</button>
-    </div>
-  </div>
-
-<script>
-  let autoMic = true;
-  let isSpeaking = false;
-  let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
-  let recognition = null;
-
-  function speak(text) {
-    document.getElementById("responseBox").innerText = text;
-    document.getElementById("statusText").innerText = "Speaking...";
-    isSpeaking = true;
-    if (recognition) {
-      try { recognition.stop(); } catch (e) {}
-    }
-
-    if (window.AndroidInterface && window.AndroidInterface.speakReal) {
-      window.AndroidInterface.speakReal(text);
-      const waitMs = Math.min(Math.max(text.length * 70, 1800), 6500);
-      setTimeout(() => {
-        isSpeaking = false;
-        document.getElementById("statusText").innerText = autoMic ? "Listening..." : "Mic Paused";
-        if (autoMic) startListening();
-      }, waitMs);
-    } else if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = 0.95;
-      utter.onend = () => {
-        isSpeaking = false;
-        document.getElementById("statusText").innerText = autoMic ? "Listening..." : "Mic Paused";
-        if (autoMic) startListening();
-      };
-      window.speechSynthesis.speak(utter);
-    } else {
-      isSpeaking = false;
-    }
-  }
-
-  function makeRealCall(target) {
-    if (!target) return "Kis ko call karni hai? Naam ya number batayein.";
-    if (window.AndroidInterface && window.AndroidInterface.makeCall) {
-      window.AndroidInterface.makeCall(target);
-      return target + " ko asli phone call mila raha hoon.";
-    }
-    return "Call milane ke liye app ko Android APK mein kholein.";
-  }
-
-  function readRealSms() {
-    if (window.AndroidInterface && window.AndroidInterface.getLatestSms) {
-      try {
-        const raw = window.AndroidInterface.getLatestSms();
-        const sms = JSON.parse(raw || "{}");
-        if (sms.body) {
-          lastSmsSender = sms.number || sms.sender || "";
-          localStorage.setItem("stonic_last_sender", lastSmsSender);
-          return (sms.sender || "Unknown") + " ka message hai: \"" + sms.body + "\". Aap iska kya reply bhejna chahte hain? Bolein, main bhej doonga.";
+final android.speech.tts.TextToSpeech[] tts = new android.speech.tts.TextToSpeech[1];
+tts[0] = new android.speech.tts.TextToSpeech(getApplicationContext(), new android.speech.tts.TextToSpeech.OnInitListener() {
+    @Override
+    public void onInit(int status) {
+        if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+            int res = tts[0].setLanguage(new java.util.Locale("ur", "PK"));
+            if (res == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || res == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts[0].setLanguage(new java.util.Locale("hi", "IN"));
+            }
+            tts[0].setPitch(1.02f);
+            tts[0].setSpeechRate(0.95f);
         }
-        return "Aapke phone ke inbox mein koi naya SMS nahi mila.";
-      } catch (e) {
-        return "SMS parhne mein error aaya: " + e.message;
-      }
     }
-    return "Asli SMS parhne ke liye app ko Android APK mein kholein.";
-  }
+});
 
-  function sendRealSms(message) {
-    if (!message) return "Reply mein kya likhna hai? Dobara bolein.";
-    if (!lastSmsSender) return "Pehle 'Read my messages' bolein taake sender ka number mil sake.";
-    if (window.AndroidInterface && window.AndroidInterface.sendSms) {
-      window.AndroidInterface.sendSms(lastSmsSender, message);
-      return lastSmsSender + " ko SMS bhej diya gaya hai: \"" + message + "\"";
+binding.webview1.getSettings().setJavaScriptEnabled(true);
+binding.webview1.getSettings().setDomStorageEnabled(true);
+binding.webview1.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
+binding.webview1.getSettings().setMediaPlaybackRequiresUserGesture(false);
+binding.webview1.setWebViewClient(new android.webkit.WebViewClient());
+
+binding.webview1.setWebChromeClient(new android.webkit.WebChromeClient() {
+    @Override
+    public void onPermissionRequest(final android.webkit.PermissionRequest request) {
+        request.grant(request.getResources());
     }
-    return "SMS bhejne ke liye app ko Android APK mein kholein.";
-  }
+});
 
-  function handleCommand(rawCmd) {
-    const cmd = (rawCmd || "").replace(/[\[\]]/g, "").trim();
-    if (!cmd) return;
-    document.getElementById("hubLabel").innerText = cmd.toUpperCase();
-    localStorage.setItem("stonic_last_cmd", cmd);
-
-    const lower = cmd.toLowerCase();
-
-    if (lower.includes("read my message") || lower.includes("read message") || lower.includes("sms parho") || lower.includes("message parho") || lower.includes("kaha pr aya") || lower.includes("kahan par aaya")) {
-      speak(readRealSms());
-      return;
-    }
-
-    if (lower.startsWith("reply ") || lower.startsWith("jawab ") || lower.startsWith("send sms ")) {
-      const msg = cmd.replace(/^(reply|jawab|send sms)\s+/i, "").trim();
-      speak(sendRealSms(msg));
-      return;
-    }
-
-    if (lower.startsWith("call ") || lower.includes("call ") || lower.includes("ko call") || lower.includes("call lagao") || lower.includes("phone karo")) {
-      const target = cmd
-        .replace(/^call\s+/i, "")
-        .replace(/\s*(ko call karo|ko call|call lagao|phone karo|call).*/i, "")
-        .trim();
-      speak(makeRealCall(target));
-      return;
-    }
-
-    speak("Command mil gayi: \"" + cmd + "\". Asli SMS ke liye 'Read my messages', jawab ke liye 'Reply ...', ya call ke liye 'Call Khursheed' kahein.");
-  }
-
-  function submitInput() {
-    const input = document.getElementById("cmdInput");
-    const val = input.value.trim();
-    if (!val) return;
-    input.value = "";
-    handleCommand(val);
-  }
-
-  function showMemory() {
-    const lastCmd = localStorage.getItem("stonic_last_cmd") || "Koi command nahi";
-    const sender = lastSmsSender || "Koi sender save nahi";
-    speak("Saved Memory — Aakhri command: " + lastCmd + " | Aakhri SMS number: " + sender);
-  }
-
-  function toggleMic() {
-    autoMic = !autoMic;
-    const btn = document.getElementById("micToggle");
-    if (autoMic) {
-      btn.className = "pill mic-on";
-      btn.innerText = "● Auto Mic ON";
-      startListening();
-    } else {
-      btn.className = "pill";
-      btn.innerText = "○ Auto Mic OFF";
-      document.getElementById("statusText").innerText = "Mic Paused";
-      if (recognition) {
-        try { recognition.stop(); } catch (e) {}
-      }
-    }
-  }
-
-  function startListening() {
-    if (!autoMic || isSpeaking) return;
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      document.getElementById("statusText").innerText = "Type command below";
-      return;
-    }
-    try {
-      if (recognition) {
-        try { recognition.abort(); } catch (e) {}
-      }
-      recognition = new SR();
-      recognition.lang = "en-US";
-      recognition.interimResults = false;
-      recognition.onstart = () => {
-        document.getElementById("statusText").innerText = "Listening...";
-      };
-      recognition.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
-        document.getElementById("statusText").innerText = "Heard: " + transcript;
-        handleCommand(transcript);
-      };
-      recognition.onerror = () => {
-        if (autoMic && !isSpeaking) {
-          setTimeout(startListening, 1200);
+binding.webview1.addJavascriptInterface(new Object() {
+    @android.webkit.JavascriptInterface
+    public void speakReal(String text) {
+        if (tts[0] != null) {
+            tts[0].speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "stonic_utter");
         }
-      };
-      recognition.onend = () => {
-        if (autoMic && !isSpeaking) {
-          setTimeout(startListening, 700);
-        }
-      };
-      recognition.start();
-    } catch (e) {
-      if (autoMic && !isSpeaking) setTimeout(startListening, 1500);
     }
-  }
 
-  window.onload = () => {
-    if (autoMic) setTimeout(startListening, 700);
-  };
-</script>
-</body>
-</html>
+    @android.webkit.JavascriptInterface
+    public void makeCall(final String target) {
+        String num = target.replaceAll("[^0-9+]", "");
+        if (num.isEmpty()) {
+            String[] words = target.trim().split("\\s+");
+            for (String w : words) {
+                if (w.length() < 2) continue;
+                android.database.Cursor c = getContentResolver().query(
+                    android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER},
+                    android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?",
+                    new String[]{"%" + w + "%"}, null);
+                if (c != null && c.moveToFirst()) {
+                    num = c.getString(0).replaceAll("[^0-9+]", "");
+                    c.close();
+                    break;
+                }
+                if (c != null) c.close();
+            }
+        }
+        final String finalNum = num;
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (!finalNum.isEmpty()) {
+                    android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_CALL, android.net.Uri.parse("tel:" + finalNum));
+                    startActivity(i);
+                } else {
+                    SketchwareUtil.showMessage(getApplicationContext(), "Contact nahi mila: " + target);
+                }
+            }
+        });
+    }
+
+    @android.webkit.JavascriptInterface
+    public String getLatestSms() {
+        try {
+            android.database.Cursor c = getContentResolver().query(android.net.Uri.parse("content://sms/inbox"), null, null, null, "date DESC LIMIT 1");
+            if (c != null && c.moveToFirst()) {
+                String num = c.getString(c.getColumnIndexOrThrow("address"));
+                String body = c.getString(c.getColumnIndexOrThrow("body"));
+                c.close();
+                return "{\"sender\":\"" + num + "\",\"number\":\"" + num + "\",\"body\":\"" + body.replace("\"", "'").replace("\n", " ") + "\"}";
+            }
+        } catch (Exception e) {}
+        return "{}";
+    }
+
+    @android.webkit.JavascriptInterface
+    public void sendSms(String number, String message) {
+        android.telephony.SmsManager.getDefault().sendTextMessage(number, null, message, null, null);
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                SketchwareUtil.showMessage(getApplicationContext(), "SMS bhej diya gaya!");
+            }
+        });
+    }
+}, "AndroidInterface");
+
+binding.webview1.loadUrl("https://allahrakha68.github.io/Assistant-/");
