@@ -76,17 +76,20 @@
   let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
   let recognition = null;
 
-  function speak(text) {
+     function speak(text) {
     document.getElementById("responseBox").innerText = text;
     document.getElementById("statusText").innerText = "Speaking...";
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "en-US";
-      utter.onend = () => {
+    if (window.AndroidInterface && window.AndroidInterface.speakReal) {
+      window.AndroidInterface.speakReal(text);
+      setTimeout(() => {
         document.getElementById("statusText").innerText = autoMic ? "Listening..." : "Mic Paused";
         if (autoMic) startListening();
-      };
+      }, Math.min(text.length * 75, 6000));
+    } else if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 0.95;
+      utter.onend = () => { if (autoMic) startListening(); };
       window.speechSynthesis.speak(utter);
     }
   }
