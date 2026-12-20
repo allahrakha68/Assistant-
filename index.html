@@ -35,7 +35,7 @@
   <div class="card topbar">
     <div class="brand"><span class="brand-dot"></span> StonicAI</div>
     <button id="micToggle" class="pill mic-on" onclick="toggleMic()">● Auto Mic ON</button>
-    <span class="pill active">• new</span>
+    <span class="pill active">• 24/7 Live</span>
   </div>
 
   <div class="card">
@@ -44,13 +44,13 @@
     </div>
     <div class="status-bar">
       <button class="mic-btn" onclick="startListening()">🎙</button>
-      <span class="status-text" id="statusText">Ready for command, Shahzada...</span>
+      <span class="status-text" id="statusText">Listening, Shahzada...</span>
     </div>
   </div>
 
   <div class="card">
     <div class="tabs">
-      <span class="pill active" onclick="setMode('hub')">🌐 Visual Hub</span>
+      <span class="pill active">🌐 Visual Hub</span>
       <span class="pill" onclick="showMemory()">🧠 Memory</span>
       <span class="pill" onclick="handleCommand('read my messages')">⚡ Read SMS</span>
     </div>
@@ -61,36 +61,50 @@
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Boliye ya type karein: "Read my messages", "Reply ...", ya "Call Usman".
+        Assalamualaikum Shahzada! Boliye ya likhein: "Read my messages", "Reply ...", ya "Call Khursheed".
       </div>
     </div>
 
     <div class="input-row">
-      <input type="text" id="cmdInput" placeholder="Command likhein (e.g. Read my messages)..." onkeydown="if(event.key==='Enter') submitInput()" />
+      <input type="text" id="cmdInput" placeholder="Command likhein (e.g. Call Khursheed)..." onkeydown="if(event.key==='Enter') submitInput()" />
       <button onclick="submitInput()">Ask</button>
     </div>
   </div>
 
 <script>
   let autoMic = true;
+  let isSpeaking = false;
   let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
   let recognition = null;
 
-     function speak(text) {
+  function speak(text) {
     document.getElementById("responseBox").innerText = text;
     document.getElementById("statusText").innerText = "Speaking...";
+    isSpeaking = true;
+    if (recognition) {
+      try { recognition.stop(); } catch (e) {}
+    }
+
     if (window.AndroidInterface && window.AndroidInterface.speakReal) {
       window.AndroidInterface.speakReal(text);
+      const waitMs = Math.min(Math.max(text.length * 70, 1800), 6500);
       setTimeout(() => {
+        isSpeaking = false;
         document.getElementById("statusText").innerText = autoMic ? "Listening..." : "Mic Paused";
         if (autoMic) startListening();
-      }, Math.min(text.length * 75, 6000));
+      }, waitMs);
     } else if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.rate = 0.95;
-      utter.onend = () => { if (autoMic) startListening(); };
+      utter.onend = () => {
+        isSpeaking = false;
+        document.getElementById("statusText").innerText = autoMic ? "Listening..." : "Mic Paused";
+        if (autoMic) startListening();
+      };
       window.speechSynthesis.speak(utter);
+    } else {
+      isSpeaking = false;
     }
   }
 
@@ -132,7 +146,7 @@
   }
 
   function handleCommand(rawCmd) {
-    const cmd = (rawCmd || "").trim();
+    const cmd = (rawCmd || "").replace(/[\[\]]/g, "").trim();
     if (!cmd) return;
     document.getElementById("hubLabel").innerText = cmd.toUpperCase();
     localStorage.setItem("stonic_last_cmd", cmd);
@@ -150,13 +164,16 @@
       return;
     }
 
-    if (lower.startsWith("call ") || lower.includes("ko call karo") || lower.includes("call lagao")) {
-      const target = cmd.replace(/^call\s+/i, "").replace(/\s*(ko call karo|call lagao).*/i, "").trim();
+    if (lower.startsWith("call ") || lower.includes("call ") || lower.includes("ko call") || lower.includes("call lagao") || lower.includes("phone karo")) {
+      const target = cmd
+        .replace(/^call\s+/i, "")
+        .replace(/\s*(ko call karo|ko call|call lagao|phone karo|call).*/i, "")
+        .trim();
       speak(makeRealCall(target));
       return;
     }
 
-    speak("Command mil gayi: \"" + cmd + "\". Asli SMS ke liye 'Read my messages', jawab ke liye 'Reply ...', ya call ke liye 'Call [naam]' kahein.");
+    speak("Command mil gayi: \"" + cmd + "\". Asli SMS ke liye 'Read my messages', jawab ke liye 'Reply ...', ya call ke liye 'Call Khursheed' kahein.");
   }
 
   function submitInput() {
@@ -183,34 +200,53 @@
     } else {
       btn.className = "pill";
       btn.innerText = "○ Auto Mic OFF";
-      if (recognition) recognition.stop();
+      document.getElementById("statusText").innerText = "Mic Paused";
+      if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+      }
     }
   }
 
   function startListening() {
+    if (!autoMic || isSpeaking) return;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
       document.getElementById("statusText").innerText = "Type command below";
       return;
     }
     try {
-      if (recognition) recognition.stop();
+      if (recognition) {
+        try { recognition.abort(); } catch (e) {}
+      }
       recognition = new SR();
       recognition.lang = "en-US";
       recognition.interimResults = false;
-      recognition.onstart = () => { document.getElementById("statusText").innerText = "Listening..."; };
+      recognition.onstart = () => {
+        document.getElementById("statusText").innerText = "Listening...";
+      };
       recognition.onresult = (e) => {
         const transcript = e.results[0][0].transcript;
         document.getElementById("statusText").innerText = "Heard: " + transcript;
         handleCommand(transcript);
       };
-      recognition.onerror = () => { document.getElementById("statusText").innerText = "Tap mic or type below"; };
+      recognition.onerror = () => {
+        if (autoMic && !isSpeaking) {
+          setTimeout(startListening, 1200);
+        }
+      };
+      recognition.onend = () => {
+        if (autoMic && !isSpeaking) {
+          setTimeout(startListening, 700);
+        }
+      };
       recognition.start();
-    } catch (e) {}
+    } catch (e) {
+      if (autoMic && !isSpeaking) setTimeout(startListening, 1500);
+    }
   }
 
   window.onload = () => {
-    if (autoMic) setTimeout(startListening, 800);
+    if (autoMic) setTimeout(startListening, 700);
   };
 </script>
 </body>
