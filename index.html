@@ -96,11 +96,12 @@
   window.isSpeaking = false;
   let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
   let geminiKey = localStorage.getItem("stonic_gemini_key") || "";
+  let chatHistory = [];
 
   function setApiKey() {
-    const k = prompt("Apni Google Gemini API Key yahan paste karein (AIzaSy...):", geminiKey);
+    const k = prompt("Apni Google API Key yahan paste karein (AQ... ya AIzaSy...):", geminiKey);
     if (k !== null && k.trim()) {
-      geminiKey = k.trim();
+      geminiKey = k.replace(/\s+/g, "");
       localStorage.setItem("stonic_gemini_key", geminiKey);
       speak("API Key save ho gayi hai Shahzada! Ab aap koi bhi sawal pooch sakte hain.");
     }
@@ -115,6 +116,7 @@
   }, 3400);
 
   window.onNativeSpeech = function(transcript) {
+    if (window.isSpeaking) return;
     document.getElementById("statusText").innerText = "Heard: " + transcript;
     handleCommand(transcript);
   };
@@ -138,12 +140,12 @@
 
     if (window.AndroidInterface && window.AndroidInterface.speakReal) {
       window.AndroidInterface.speakReal(text);
-      const waitMs = Math.min(Math.max(text.length * 75, 2200), 8000);
+      const waitMs = Math.min(Math.max(text.length * 85, 2500), 9000);
       setTimeout(() => {
         window.isSpeaking = false;
         document.getElementById("avatarContainer").classList.remove("speaking-active");
         document.getElementById("statusText").innerText = window.autoMic ? "Mic Ready - Boliye..." : "Mic Paused";
-        if (window.autoMic) window.startNativeMic();
+        if (window.autoMic) setTimeout(window.startNativeMic, 600);
       }, waitMs);
     } else {
       window.isSpeaking = false;
@@ -162,32 +164,57 @@
 
   async function askRealAI(userPrompt) {
     if (!geminiKey) {
-      speak("Pehle upar '🔑 API Key' button daba kar apni free Gemini API key lagayein, phir main har baat ka asli jawab doongi.");
+      speak("Pehle upar '🔑 API Key' button daba kar apni API key lagayein.");
       return;
     }
+    const cleanKey = geminiKey.replace(/\s+/g, "");
     document.getElementById("responseBox").innerText = "Soch rahi hoon...";
-    try {
-      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(geminiKey), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{
-            parts: [{
-              text: "Tum Stonic AI ho, Dr. Shahzada ki personal female AI assistant. Hamesha Roman Urdu mein mukhtasar (2-3 lines), smart, aur bilkul seedha jawab do. Kabhi faltu mein call ya SMS ka zikr mat karo jab tak poocha na jaye. User ne kaha: " + userPrompt
-            }]
-          }]
-        })
-      });
-      const data = await res.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (reply) {
-        speak(reply.replace(/\*/g, "").trim());
-      } else {
-        speak("API key check karein ya internet connection dekhein.");
+    chatHistory.push({ role: "user", parts: [{ text: userPrompt }] });
+    if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
+
+    const isAQ = cleanKey.startsWith("AQ.");
+    const endpoints = isAQ
+      ? [
+          "https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash-lite:generateContent?key=" + encodeURIComponent(cleanKey),
+          "https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(cleanKey)
+        ]
+      : [
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(cleanKey),
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + encodeURIComponent(cleanKey)
+        ];
+
+    let lastError = "Key ya internet check karein";
+
+    for (const url of endpoints) {
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{
+                text: "Tum Stonic AI ho, Dr. Shahzada ki personal female AI assistant. Hamesha Roman Urdu mein mukhtasar (2-3 lines), smart, aur bilkul seedha jawab do. Kabhi faltu mein call ya SMS ka zikr mat karo jab tak poocha na jaye."
+              }]
+            },
+            contents: chatHistory
+          })
+        });
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (reply) {
+          const cleanReply = reply.replace(/\*/g, "").trim();
+          chatHistory.push({ role: "model", parts: [{ text: cleanReply }] });
+          speak(cleanReply);
+          return;
+        }
+        if (data?.error?.message) {
+          lastError = data.error.message;
+        }
+      } catch (e) {
+        lastError = e.message;
       }
-    } catch (e) {
-      speak("Internet connection slow hai, dobara bolein.");
     }
+    speak("Error: " + lastError);
   }
 
   function handleCommand(rawCmd) {
@@ -200,6 +227,11 @@
       launchLink("https://sellercenter.daraz.pk/", "Daraz Seller Center khol rahi hoon Shahzada.");
       return;
     }
+    if (q.includes("daraz") && (q.includes("search") || q.includes("dhoondo") || q.includes("rate") || q.includes("price"))) {
+      const item = cmd.replace(/daraz|par|pe|search|dhoondo|rate|price|check|karo/gi, "").trim() || "khadar suit";
+      launchLink("https://www.daraz.pk/catalog/?q=" + encodeURIComponent(item), "Daraz par " + item + " check kar rahi hoon.");
+      return;
+    }
     if (q.includes("daraz")) {
       launchLink("https://www.daraz.pk/", "Daraz khol rahi hoon Shahzada.");
       return;
@@ -208,7 +240,19 @@
       launchLink("https://wa.me/", "WhatsApp khol rahi hoon.");
       return;
     }
-    if (q.includes("read my message") || q.includes("read sms") || q.includes("sms parho")) {
+    if (q.includes("tiktok")) {
+      launchLink("https://www.tiktok.com/", "TikTok khol rahi hoon.");
+      return;
+    }
+    if (q.includes("facebook")) {
+      launchLink("https://m.facebook.com/", "Facebook khol rahi hoon.");
+      return;
+    }
+    if (q.includes("youtube")) {
+      launchLink("https://m.youtube.com/", "YouTube khol rahi hoon.");
+      return;
+    }
+    if (q.includes("read my message") || q.includes("read sms") || q.includes("sms parho") || q.includes("message parho")) {
       if (window.AndroidInterface && window.AndroidInterface.getLatestSms) {
         const sms = JSON.parse(window.AndroidInterface.getLatestSms() || "{}");
         if (sms.body) {
@@ -220,8 +264,8 @@
       speak("Inbox mein koi naya SMS nahi mila.");
       return;
     }
-    if (q.startsWith("reply ") || q.startsWith("jawab ")) {
-      const msg = cmd.replace(/^(reply|jawab)\s+/i, "").trim();
+    if (q.startsWith("reply ") || q.startsWith("jawab ") || q.startsWith("send sms ")) {
+      const msg = cmd.replace(/^(reply|jawab|send sms)\s+/i, "").trim();
       if (lastSmsSender && window.AndroidInterface && window.AndroidInterface.sendSms) {
         window.AndroidInterface.sendSms(lastSmsSender, msg);
         speak(lastSmsSender + " ko SMS bhej diya: " + msg);
@@ -230,8 +274,8 @@
       }
       return;
     }
-    if (q.startsWith("call ") || q.includes("ko call") || q.includes("call lagao")) {
-      const target = cmd.replace(/^call\s+/i, "").replace(/\s*(ko call karo|ko call|call lagao|call).*/i, "").trim();
+    if (q.startsWith("call ") || q.includes("ko call") || q.includes("call lagao") || q.includes("phone karo")) {
+      const target = cmd.replace(/^call\s+/i, "").replace(/\s*(ko call karo|ko call|call lagao|phone karo|call).*/i, "").trim();
       if (window.AndroidInterface && window.AndroidInterface.makeCall) {
         window.AndroidInterface.makeCall(target);
         speak(target + " ko call mila rahi hoon.");
