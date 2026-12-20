@@ -64,7 +64,7 @@
     </div>
     <div class="status-bar">
       <button class="mic-btn" onclick="startNativeMic()">🎙</button>
-      <span class="status-text" id="statusText">Listening, Shahzada...</span>
+      <span class="status-text" id="statusText">Mic Ready - Boliye...</span>
     </div>
   </div>
 
@@ -76,17 +76,17 @@
     </div>
 
     <div class="hub-screen">
-      <div class="hub-label" id="hubLabel">LIVE NATIVE BRIDGE</div>
+      <div class="hub-label" id="hubLabel">STONIC AI</div>
       <svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none">
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Boliye ya likhein: "Read my messages", "Reply ...", ya "Call Zahid".
+        Assalamualaikum Shahzada! Main sun rahi hoon, poochiye.
       </div>
     </div>
 
     <div class="input-row">
-      <input type="text" id="cmdInput" placeholder="Command likhein (e.g. Call Zahid)..." onkeydown="if(event.key==='Enter') submitInput()" />
+      <input type="text" id="cmdInput" placeholder="Kuch bhi poochein ya bolein..." onkeydown="if(event.key==='Enter') submitInput()" />
       <button onclick="submitInput()">Ask</button>
     </div>
   </div>
@@ -112,7 +112,7 @@
 
   window.startNativeMic = function() {
     if (!window.autoMic || window.isSpeaking) return;
-    document.getElementById("statusText").innerText = "Starting mic...";
+    document.getElementById("statusText").innerText = "Mic Ready - Boliye...";
 
     if (window.AndroidInterface && window.AndroidInterface.startMic) {
       window.AndroidInterface.startMic();
@@ -151,7 +151,7 @@
       setTimeout(() => {
         window.isSpeaking = false;
         document.getElementById("avatarContainer").classList.remove("speaking-active");
-        document.getElementById("statusText").innerText = window.autoMic ? "Listening..." : "Mic Paused";
+        document.getElementById("statusText").innerText = window.autoMic ? "Mic Ready - Boliye..." : "Mic Paused";
         if (window.autoMic) window.startNativeMic();
       }, waitMs);
     } else if ("speechSynthesis" in window) {
@@ -171,10 +171,10 @@
   }
 
   function makeRealCall(target) {
-    if (!target) return "Kis ko call karni hai? Naam ya number batayein.";
+    if (!target) return "Kis ko call karni hai?";
     if (window.AndroidInterface && window.AndroidInterface.makeCall) {
       window.AndroidInterface.makeCall(target);
-      return target + " ko asli phone call mila rahi hoon.";
+      return target + " ko call mila rahi hoon.";
     }
     return "Call milane ke liye app ko Android APK mein kholein.";
   }
@@ -187,24 +187,61 @@
         if (sms.body) {
           lastSmsSender = sms.number || sms.sender || "";
           localStorage.setItem("stonic_last_sender", lastSmsSender);
-          return (sms.sender || "Unknown") + " ka message hai: \"" + sms.body + "\". Aap iska kya reply bhejna chahte hain? Bolein, main bhej doonga.";
+          return (sms.sender || "Unknown") + " ka message hai: \"" + sms.body + "\". Kya reply bhejna hai?";
         }
-        return "Aapke phone ke inbox mein koi naya SMS nahi mila.";
+        return "Inbox mein koi naya SMS nahi mila.";
       } catch (e) {
-        return "SMS parhne mein error aaya: " + e.message;
+        return "SMS parhne mein error aaya.";
       }
     }
     return "Asli SMS parhne ke liye app ko Android APK mein kholein.";
   }
 
   function sendRealSms(message) {
-    if (!message) return "Reply mein kya likhna hai? Dobara bolein.";
-    if (!lastSmsSender) return "Pehle 'Read my messages' bolein taake sender ka number mil sake.";
+    if (!message) return "Reply mein kya likhna hai?";
+    if (!lastSmsSender) return "Pehle koi message parhein taake sender ka number mil sake.";
     if (window.AndroidInterface && window.AndroidInterface.sendSms) {
       window.AndroidInterface.sendSms(lastSmsSender, message);
-      return lastSmsSender + " ko SMS bhej diya gaya hai: \"" + message + "\"";
+      return lastSmsSender + " ko SMS bhej diya hai: \"" + message + "\"";
     }
     return "SMS bhejne ke liye app ko Android APK mein kholein.";
+  }
+
+  function generateSmartReply(cmd) {
+    const q = cmd.toLowerCase().trim();
+
+    if (q.includes("assalam") || q.includes("salam")) {
+      return "Walaikum Assalam Shahzada! Bataiye kya hukm hai?";
+    }
+    if (q.includes("hello") || q === "hi" || q.startsWith("hi ") || q.includes("hey")) {
+      return "Ji Shahzada, main sun rahi hoon.";
+    }
+    if (q.includes("kya haal") || q.includes("kaisi ho") || q.includes("kaise ho") || q.includes("how are you") || q.includes("theek ho")) {
+      return "Main bilkul theek hoon Shahzada! Aap sunayein kaise hain?";
+    }
+    if (q.includes("tumhara naam") || q.includes("apna naam") || q.includes("kaun ho") || q.includes("who are you") || q.includes("your name")) {
+      return "Mera naam Stonic AI hai, aur main aapki personal assistant hoon.";
+    }
+    if (q.includes("mera naam") || q.includes("my name")) {
+      return "Aapka naam Dr. Shahzada hai.";
+    }
+    if (q.includes("time") || q.includes("waqt") || q.includes("baje")) {
+      const now = new Date();
+      return "Abhi waqt hai " + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ".";
+    }
+    if (q.includes("date") || q.includes("tareekh") || q.includes("din")) {
+      const now = new Date();
+      return "Aaj ki tareekh hai " + now.toDateString() + ".";
+    }
+    if (q.includes("shukriya") || q.includes("thank")) {
+      return "Koi baat nahi Shahzada!";
+    }
+    if (q.includes("khuda hafiz") || q.includes("allah hafiz") || q.includes("bye")) {
+      return "Allah Hafiz Shahzada! Jab zaroorat ho bula lijiye ga.";
+    }
+
+    // Direct, to-the-point response without mentioning Call/SMS
+    return "Ji Shahzada, aapne poocha: \"" + cmd + "\". Iska mukhtasar jawab yeh hai ke main aapki har baat sun rahi hoon — mazeed detail chahiye to poochiye.";
   }
 
   function handleCommand(rawCmd) {
@@ -215,18 +252,21 @@
 
     const lower = cmd.toLowerCase();
 
-    if (lower.includes("read my message") || lower.includes("read message") || lower.includes("sms parho") || lower.includes("message parho") || lower.includes("kaha pr aya") || lower.includes("kahan par aaya")) {
+    // 1. SMS Read (only when explicitly asked)
+    if (lower.includes("read my message") || lower.includes("read message") || lower.includes("read sms") || lower.includes("sms parho") || lower.includes("message parho")) {
       speak(readRealSms());
       return;
     }
 
+    // 2. SMS Reply (only when explicitly asked)
     if (lower.startsWith("reply ") || lower.startsWith("jawab ") || lower.startsWith("send sms ")) {
       const msg = cmd.replace(/^(reply|jawab|send sms)\s+/i, "").trim();
       speak(sendRealSms(msg));
       return;
     }
 
-    if (lower.startsWith("call ") || lower.includes("call ") || lower.includes("ko call") || lower.includes("call lagao") || lower.includes("phone karo")) {
+    // 3. Phone Call (only when explicitly asked)
+    if (lower.startsWith("call ") || lower.includes("ko call") || lower.includes("call lagao") || lower.includes("phone karo")) {
       const target = cmd
         .replace(/^call\s+/i, "")
         .replace(/\s*(ko call karo|ko call|call lagao|phone karo|call).*/i, "")
@@ -235,7 +275,8 @@
       return;
     }
 
-    speak("Command mil gayi: \"" + cmd + "\". Asli SMS ke liye 'Read my messages', jawab ke liye 'Reply ...', ya call ke liye 'Call Zahid' kahein.");
+    // 4. Normal Q&A (no extra call/msg talk)
+    speak(generateSmartReply(cmd));
   }
 
   function submitInput() {
@@ -248,8 +289,7 @@
 
   function showMemory() {
     const lastCmd = localStorage.getItem("stonic_last_cmd") || "Koi command nahi";
-    const sender = lastSmsSender || "Koi sender save nahi";
-    speak("Saved Memory — Aakhri command: " + lastCmd + " | Aakhri SMS number: " + sender);
+    speak("Aakhri baat: " + lastCmd);
   }
 
   function toggleMic() {
