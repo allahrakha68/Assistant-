@@ -14,9 +14,38 @@
     .pill { padding: 5px 11px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid #243652; background: #111d30; color: #94a3b8; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
     .pill.mic-on { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #6ee7b7; }
     .pill.active { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #7dd3fc; }
-    .orb-wrap { position: relative; height: 185px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #08101e 75%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .orb { width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffffff, #38bdf8 55%, #0284c7 100%); box-shadow: 0 0 38px rgba(56, 189, 248, 0.75); animation: pulse 2.4s infinite ease-in-out; }
-    @keyframes pulse { 0%, 100% { transform: scale(0.95); } 50% { transform: scale(1.06); } }
+    
+    /* AI Avatar Container & Real Talking Animation */
+    .avatar-wrap { position: relative; height: 195px; border-radius: 14px; background: #08101e; border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s ease;
+    }
+    /* Lip and face animation effect when talking */
+    .speaking-active .avatar-img {
+      animation: talkPulse 0.4s infinite alternate ease-in-out;
+    }
+    @keyframes talkPulse {
+      0% { transform: scale(1.0); filter: brightness(1.05) contrast(1.0); }
+      100% { transform: scale(1.02); filter: brightness(1.1) contrast(1.02); }
+    }
+    .avatar-glow {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      box-shadow: inset 0 0 35px rgba(56, 189, 248, 0.3);
+      pointer-events: none;
+      border-radius: 14px;
+    }
+    .speaking-active .avatar-glow {
+      animation: glowPulse 1.2s infinite ease-in-out;
+    }
+    @keyframes glowPulse {
+      0%, 100% { box-shadow: inset 0 0 30px rgba(56, 189, 248, 0.4); }
+      50% { box-shadow: inset 0 0 50px rgba(56, 189, 248, 0.7); }
+    }
+
     .status-bar { margin-top: 10px; background: #09111e; border: 1px solid #1c2c44; border-radius: 24px; padding: 8px 14px; display: flex; align-items: center; justify-content: center; gap: 10px; }
     .mic-btn { width: 32px; height: 32px; border-radius: 50%; border: none; background: #38bdf8; color: #04101d; font-weight: bold; cursor: pointer; font-size: 15px; }
     .status-text { font-size: 13px; color: #cbd5e1; }
@@ -39,8 +68,10 @@
   </div>
 
   <div class="card">
-    <div class="orb-wrap">
-      <div class="orb" id="orbVisual"></div>
+    <div class="avatar-wrap" id="avatarContainer">
+      <!-- AI Lady Real Portrait with glowing background -->
+      <img src="https://i.ibb.co/68vSkYtP/2cbd22-5-new-version.jpg" class="avatar-img" id="avatarImage" alt="Stonic AI Assistant" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=400&q=80'" />
+      <div class="avatar-glow"></div>
     </div>
     <div class="status-bar">
       <button class="mic-btn" onclick="startListening()">🎙</button>
@@ -76,11 +107,27 @@
   let isSpeaking = false;
   let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
   let recognition = null;
+  let blinkInterval = null;
+
+  // Eyes Natural Blinking Effect
+  function startBlinking() {
+    if (blinkInterval) clearInterval(blinkInterval);
+    blinkInterval = setInterval(() => {
+      const img = document.getElementById("avatarImage");
+      if (!isSpeaking) {
+        // Natural quick subtle blink illusion
+        img.style.opacity = "0.94";
+        setTimeout(() => { img.style.opacity = "1"; }, 150);
+      }
+    }, 3200);
+  }
 
   function speak(text) {
     document.getElementById("responseBox").innerText = text;
     document.getElementById("statusText").innerText = "Speaking...";
     isSpeaking = true;
+    document.getElementById("avatarContainer").classList.add("speaking-active");
+
     if (recognition) {
       try { recognition.stop(); } catch (e) {}
     }
@@ -90,6 +137,7 @@
       const waitMs = Math.min(Math.max(text.length * 70, 1800), 6500);
       setTimeout(() => {
         isSpeaking = false;
+        document.getElementById("avatarContainer").classList.remove("speaking-active");
         document.getElementById("statusText").innerText = autoMic ? "Listening..." : "Mic Paused";
         if (autoMic) startListening();
       }, waitMs);
@@ -99,12 +147,14 @@
       utter.rate = 0.95;
       utter.onend = () => {
         isSpeaking = false;
+        document.getElementById("avatarContainer").classList.remove("speaking-active");
         document.getElementById("statusText").innerText = autoMic ? "Listening..." : "Mic Paused";
         if (autoMic) startListening();
       };
       window.speechSynthesis.speak(utter);
     } else {
       isSpeaking = false;
+      document.getElementById("avatarContainer").classList.remove("speaking-active");
     }
   }
 
@@ -246,6 +296,7 @@
   }
 
   window.onload = () => {
+    startBlinking();
     if (autoMic) setTimeout(startListening, 700);
   };
 </script>
