@@ -71,8 +71,9 @@
   <div class="card">
     <div class="tabs">
       <span class="pill active">🌐 Visual Hub</span>
-      <span class="pill" onclick="showMemory()">🧠 Memory</span>
+      <span class="pill" onclick="handleCommand('daraz seller center kholo')">🛍 Daraz</span>
       <span class="pill" onclick="handleCommand('read my messages')">⚡ Read SMS</span>
+      <span class="pill" onclick="showMemory()">🧠 Memory</span>
     </div>
 
     <div class="hub-screen">
@@ -81,12 +82,12 @@
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Main sun rahi hoon, poochiye.
+        Assalamualaikum Shahzada! Main sun rahi hoon, koi bhi kaam ya sawal bolein.
       </div>
     </div>
 
     <div class="input-row">
-      <input type="text" id="cmdInput" placeholder="Kuch bhi poochein ya bolein..." onkeydown="if(event.key==='Enter') submitInput()" />
+      <input type="text" id="cmdInput" placeholder="Koi bhi command dein (Daraz, Call, Sawal)..." onkeydown="if(event.key==='Enter') submitInput()" />
       <button onclick="submitInput()">Ask</button>
     </div>
   </div>
@@ -170,6 +171,15 @@
     }
   }
 
+  function launchLink(url, replyText) {
+    if (window.AndroidInterface && window.AndroidInterface.openUrl) {
+      window.AndroidInterface.openUrl(url);
+    } else {
+      window.open(url, "_blank");
+    }
+    speak(replyText);
+  }
+
   function makeRealCall(target) {
     if (!target) return "Kis ko call karni hai?";
     if (window.AndroidInterface && window.AndroidInterface.makeCall) {
@@ -207,41 +217,20 @@
     return "SMS bhejne ke liye app ko Android APK mein kholein.";
   }
 
-  function generateSmartReply(cmd) {
-    const q = cmd.toLowerCase().trim();
-
-    if (q.includes("assalam") || q.includes("salam")) {
-      return "Walaikum Assalam Shahzada! Bataiye kya hukm hai?";
-    }
-    if (q.includes("hello") || q === "hi" || q.startsWith("hi ") || q.includes("hey")) {
-      return "Ji Shahzada, main sun rahi hoon.";
-    }
-    if (q.includes("kya haal") || q.includes("kaisi ho") || q.includes("kaise ho") || q.includes("how are you") || q.includes("theek ho")) {
-      return "Main bilkul theek hoon Shahzada! Aap sunayein kaise hain?";
-    }
-    if (q.includes("tumhara naam") || q.includes("apna naam") || q.includes("kaun ho") || q.includes("who are you") || q.includes("your name")) {
-      return "Mera naam Stonic AI hai, aur main aapki personal assistant hoon.";
-    }
-    if (q.includes("mera naam") || q.includes("my name")) {
-      return "Aapka naam Dr. Shahzada hai.";
-    }
-    if (q.includes("time") || q.includes("waqt") || q.includes("baje")) {
-      const now = new Date();
-      return "Abhi waqt hai " + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ".";
-    }
-    if (q.includes("date") || q.includes("tareekh") || q.includes("din")) {
-      const now = new Date();
-      return "Aaj ki tareekh hai " + now.toDateString() + ".";
-    }
-    if (q.includes("shukriya") || q.includes("thank")) {
-      return "Koi baat nahi Shahzada!";
-    }
-    if (q.includes("khuda hafiz") || q.includes("allah hafiz") || q.includes("bye")) {
-      return "Allah Hafiz Shahzada! Jab zaroorat ho bula lijiye ga.";
-    }
-
-    // Direct, to-the-point response without mentioning Call/SMS
-    return "Ji Shahzada, aapne poocha: \"" + cmd + "\". Iska mukhtasar jawab yeh hai ke main aapki har baat sun rahi hoon — mazeed detail chahiye to poochiye.";
+  async function askLiveKnowledge(query) {
+    try {
+      const clean = query.replace(/^(kya hai|what is|who is|kaun hai|tell me about|batao)\s+/i, "").trim();
+      const res = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(clean));
+      if (res.ok) {
+        const data = await res.json();
+        if (data.extract) {
+          const shortAns = data.extract.split(". ").slice(0, 2).join(". ") + ".";
+          speak(shortAns);
+          return;
+        }
+      }
+    } catch (e) {}
+    speak("Ji Shahzada, \"" + query + "\" par aapka kaam note kar liya hai. Bataiye is mein kya step lena hai?");
   }
 
   function handleCommand(rawCmd) {
@@ -250,23 +239,59 @@
     document.getElementById("hubLabel").innerText = cmd.toUpperCase();
     localStorage.setItem("stonic_last_cmd", cmd);
 
-    const lower = cmd.toLowerCase();
+    const q = cmd.toLowerCase();
 
-    // 1. SMS Read (only when explicitly asked)
-    if (lower.includes("read my message") || lower.includes("read message") || lower.includes("read sms") || lower.includes("sms parho") || lower.includes("message parho")) {
-      speak(readRealSms());
+    // 1. Daraz & AKR Collection Commands
+    if (q.includes("daraz seller") || q.includes("seller center") || q.includes("daraz store") || q.includes("akr collection")) {
+      launchLink("https://sellercenter.daraz.pk/", "Daraz Seller Center khol rahi hoon Shahzada.");
+      return;
+    }
+    if (q.includes("daraz") && (q.includes("search") || q.includes("dhoondo") || q.includes("rate") || q.includes("price"))) {
+      const item = cmd.replace(/daraz|par|pe|search|dhoondo|rate|price|check|karo/gi, "").trim() || "khadar suit";
+      launchLink("https://www.daraz.pk/catalog/?q=" + encodeURIComponent(item), "Daraz par " + item + " check kar rahi hoon.");
+      return;
+    }
+    if (q.includes("daraz")) {
+      launchLink("https://www.daraz.pk/", "Daraz khol rahi hoon Shahzada.");
       return;
     }
 
-    // 2. SMS Reply (only when explicitly asked)
-    if (lower.startsWith("reply ") || lower.startsWith("jawab ") || lower.startsWith("send sms ")) {
+    // 2. Social & Useful Apps
+    if (q.includes("whatsapp")) {
+      launchLink("https://wa.me/", "WhatsApp khol rahi hoon.");
+      return;
+    }
+    if (q.includes("youtube")) {
+      launchLink("https://m.youtube.com/", "YouTube khol rahi hoon.");
+      return;
+    }
+    if (q.includes("tiktok")) {
+      launchLink("https://www.tiktok.com/", "TikTok khol rahi hoon.");
+      return;
+    }
+    if (q.includes("facebook")) {
+      launchLink("https://m.facebook.com/", "Facebook khol rahi hoon.");
+      return;
+    }
+    if (q.includes("google") || q.startsWith("search ")) {
+      const term = cmd.replace(/google|par|search|karo/gi, "").trim();
+      launchLink("https://www.google.com/search?q=" + encodeURIComponent(term || "AKR Collection"), (term || "Google") + " khol rahi hoon.");
+      return;
+    }
+
+    // 3. SMS Read & Reply
+    if (q.includes("read my message") || q.includes("read message") || q.includes("read sms") || q.includes("sms parho") || q.includes("message parho")) {
+      speak(readRealSms());
+      return;
+    }
+    if (q.startsWith("reply ") || q.startsWith("jawab ") || q.startsWith("send sms ")) {
       const msg = cmd.replace(/^(reply|jawab|send sms)\s+/i, "").trim();
       speak(sendRealSms(msg));
       return;
     }
 
-    // 3. Phone Call (only when explicitly asked)
-    if (lower.startsWith("call ") || lower.includes("ko call") || lower.includes("call lagao") || lower.includes("phone karo")) {
+    // 4. Phone Call
+    if (q.startsWith("call ") || q.includes("ko call") || q.includes("call lagao") || q.includes("phone karo")) {
       const target = cmd
         .replace(/^call\s+/i, "")
         .replace(/\s*(ko call karo|ko call|call lagao|phone karo|call).*/i, "")
@@ -275,8 +300,53 @@
       return;
     }
 
-    // 4. Normal Q&A (no extra call/msg talk)
-    speak(generateSmartReply(cmd));
+    // 5. Direct Conversation & Calculations
+    if (q.includes("assalam") || q.includes("salam")) {
+      speak("Walaikum Assalam Shahzada! Bataiye kya hukm hai?");
+      return;
+    }
+    if (q.includes("hello") || q === "hi" || q.startsWith("hi ") || q.includes("hey")) {
+      speak("Ji Shahzada, main sun rahi hoon.");
+      return;
+    }
+    if (q.includes("kya haal") || q.includes("kaisi ho") || q.includes("kaise ho") || q.includes("how are you")) {
+      speak("Main bilkul theek hoon Shahzada! Aap sunayein?");
+      return;
+    }
+    if (q.includes("tumhara naam") || q.includes("apna naam") || q.includes("kaun ho") || q.includes("who are you")) {
+      speak("Mera naam Stonic AI hai, aur main aapki personal assistant hoon.");
+      return;
+    }
+    if (q.includes("time") || q.includes("waqt") || q.includes("baje")) {
+      const now = new Date();
+      speak("Abhi waqt hai " + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ".");
+      return;
+    }
+    if (q.includes("date") || q.includes("tareekh")) {
+      const now = new Date();
+      speak("Aaj ki tareekh hai " + now.toDateString() + ".");
+      return;
+    }
+    if (q.includes("shukriya") || q.includes("thank")) {
+      speak("Koi baat nahi Shahzada!");
+      return;
+    }
+    if (q.includes("khuda hafiz") || q.includes("allah hafiz") || q.includes("bye")) {
+      speak("Allah Hafiz Shahzada!");
+      return;
+    }
+
+    // Math calculation (e.g. "2500 + 450" or "15 * 12")
+    if (/^[0-9+\-*/().\s]+$/.test(cmd) && /[+\-*/]/.test(cmd)) {
+      try {
+        const ans = Function('"use strict";return (' + cmd + ')')();
+        speak("Jawab hai: " + ans);
+        return;
+      } catch (e) {}
+    }
+
+    // 6. Any Other Question -> Direct Answer Only
+    askLiveKnowledge(cmd);
   }
 
   function submitInput() {
@@ -289,7 +359,7 @@
 
   function showMemory() {
     const lastCmd = localStorage.getItem("stonic_last_cmd") || "Koi command nahi";
-    speak("Aakhri baat: " + lastCmd);
+    speak("Aakhri command: " + lastCmd);
   }
 
   function toggleMic() {
