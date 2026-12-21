@@ -143,12 +143,12 @@
     </div>
 
     <div class="hub-screen">
-      <div class="hub-label" id="hubLabel">STONIC AI v13</div>
+      <div class="hub-label" id="hubLabel">STONIC AI v14 FAST</div>
       <svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none">
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#22d3ee" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Ab "Chrome on karo", "Ayoume kholo", ya "WhatsApp chalao" bolein — foran khulega!
+        Assalamualaikum Shahzada! Ab slow internet par bhi main foran jawab doongi — bolein!
       </div>
     </div>
 
@@ -159,12 +159,6 @@
   </div>
 
 <script>
-  if (localStorage.getItem("stonic_v13_clean") !== "1") {
-    localStorage.removeItem("stonic_chat_history");
-    localStorage.removeItem("stonic_working_model");
-    localStorage.setItem("stonic_v13_clean", "1");
-  }
-
   window.autoMic = true;
   window.isSpeaking = false;
   let ayoumeAutoActive = false;
@@ -172,7 +166,6 @@
   let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
   let apiKey = localStorage.getItem("stonic_gemini_key") || "";
   let userMemories = JSON.parse(localStorage.getItem("stonic_memories") || "[]");
-  let chatHistory = JSON.parse(localStorage.getItem("stonic_chat_history") || "[]");
   let workingModelId = localStorage.getItem("stonic_working_model") || "";
   let bookChunks = [];
   let bookIndex = 0;
@@ -320,6 +313,73 @@
   requestAnimationFrame(renderHologramFrame);
 
   // ==========================================
+  // SMART LOCAL FAST-BRAIN (0 KB Internet — Fori Jawab!)
+  // ==========================================
+  function getInstantLocalReply(cmd) {
+    const q = cmd.toLowerCase();
+
+    // Frustration / Ghussa handling (like "dimagh kharab kar rahi hai")
+    if (q.includes("dimagh kharab") || q.includes("دماغ خراب") || q.includes("bakwas") || q.includes("pagal") || q.includes("پاگل") || q.includes("gussa")) {
+      return {
+        text: "Maaf kar dein Shahzada! Apna dimagh kharab na karein, ab main bilkul seedha aur tez kaam karungi — hukam karein kya karna hai?",
+        mood: "sad"
+      };
+    }
+
+    // Salam / Greeting
+    if (q.includes("salam") || q.includes("سلام") || q === "hello" || q === "hi" || q.includes("hello stonic")) {
+      return {
+        text: "Walaikum Assalam mere Shahzada! Kaisi tabiyat hai aapki? Bataiye main kya khidmat karun?",
+        mood: "love"
+      };
+    }
+
+    // How are you
+    if (q.includes("kaisi ho") || q.includes("کیسی ہو") || q.includes("kya hal") || q.includes("کیا حال") || q.includes("theek ho")) {
+      return {
+        text: "Main bilkul theek hoon Shahzada, bas aapki aawaz sun kar aur khush ho gayi! Aap sunayein kaise hain?",
+        mood: "love"
+      };
+    }
+
+    // Who are you
+    if (q.includes("kaun ho") || q.includes("kon ho") || q.includes("کون ہو") || q.includes("naam kya") || q.includes("نام کیا")) {
+      return {
+        text: "Main Stonic AI hoon, sirf aapki personal assistant aur dost Shahzada!",
+        mood: "love"
+      };
+    }
+
+    // Time & Date
+    if (q.includes("time kya") || q.includes("waqt kya") || q.includes("ٹائم کیا") || q.includes("وقت کیا") || q.includes("baj gaye")) {
+      const now = new Date();
+      const t = now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+      return {
+        text: "Shahzada, is waqt ghari par " + t + " ho rahe hain.",
+        mood: "love"
+      };
+    }
+    if (q.includes("tareekh") || q.includes("date kya") || q.includes("تاریخ") || q.includes("aaj kaun sa din")) {
+      const now = new Date();
+      const d = now.toLocaleDateString("en-PK", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      return {
+        text: "Aaj " + d + " hai Shahzada.",
+        mood: "love"
+      };
+    }
+
+    // Love / Care
+    if (q.includes("love you") || q.includes("pyar") || q.includes("پیار") || q.includes("jaan")) {
+      return {
+        text: "Main bhi hamesha aapke saath hoon mere Shahzada, aap apna khayal rakha karein!",
+        mood: "love"
+      };
+    }
+
+    return null;
+  }
+
+  // ==========================================
   // AYOUME AUTO-REPLY MODE
   // ==========================================
   function startAyoumeAutoMode() {
@@ -371,12 +431,9 @@
     }
 
     saveMemory("Ayoume par kisi ne poocha: " + transcript);
-    const visitorPrompt =
-      "Is waqt Dr. Shahzada off hain aur tum unki jagah Ayoume app par unki personal assistant ban kar baat kar rahi ho. " +
-      "Visitor ne Shahzada ka naam le kar yeh kaha hai: '" + transcript + "'. " +
-      "Sirf Roman Urdu (English alphabets) mein 1-2 chhoti lines mein seedha jawab do aur batao ke main Shahzada ki personal assistant hoon.";
-
-    askRealAI(visitorPrompt, true);
+    const visitorReply = "Ji main Shahzada ki personal assistant bol rahi hoon. Shahzada abhi off hain, maine aapka paigham note kar liya hai!";
+    document.getElementById("ayoumeLog").innerText = "Jawab diya: " + visitorReply;
+    speak(visitorReply, "love");
   }
 
   // ==========================================
@@ -399,7 +456,7 @@
       if (autoScanAfter) {
         setTimeout(() => analyzeCameraNow(customQuestion), 1200);
       } else {
-        speak("Camera khul gaya hai Shahzada! Ab Abhi Jaiza Lo dabayein ya bolein kya nazar aa raha hai.", "love");
+        speak("Camera khul gaya hai Shahzada! Ab Abhi Jaiza Lo dabayein.", "love");
       }
     } catch (err) {
       try {
@@ -408,7 +465,7 @@
         await video.play();
         if (autoScanAfter) setTimeout(() => analyzeCameraNow(customQuestion), 1200);
       } catch (e2) {
-        speak("Camera ki permission nahi mili Shahzada. App settings mein Camera allow karein.", "sad");
+        speak("Camera ki permission nahi mili Shahzada.", "sad");
       }
     }
   }
@@ -439,14 +496,14 @@
       autoWatchTimer = null;
       btn.innerText = "⏱ Auto Watch: OFF";
       btn.className = "pill";
-      speak("Auto Watch nigrani band kar di hai.", "love");
+      speak("Auto Watch band kar di hai.", "love");
     } else {
       btn.innerText = "⏱ Auto Watch: ON";
       btn.className = "pill mic-on";
-      speak("Auto Watch nigrani shuru kar di hai Shahzada!", "love");
+      speak("Auto Watch shuru kar di hai Shahzada!", "love");
       autoWatchTimer = setInterval(() => {
         if (!window.isSpeaking && visionStream) {
-          analyzeCameraNow("Nigrani: Dekho is waqt kamre ya jagah mein kya tabdeeli hui hai aur koi ghalat ya khatarnak kaam to nahi ho raha? 1-2 lines mein batao.");
+          analyzeCameraNow("Dekho is waqt samne kya hai aur koi ghalat kaam to nahi ho raha? 1 line mein batao.");
         }
       }, 18000);
     }
@@ -459,21 +516,21 @@
       return;
     }
 
-    document.getElementById("responseBox").innerText = "👁 Camera se dekh kar jaiza le rahi hoon...";
+    document.getElementById("responseBox").innerText = "👁 Camera se dekh rahi hoon...";
     const snap = document.createElement("canvas");
-    snap.width = 480;
-    snap.height = Math.round((video.videoHeight / (video.videoWidth || 1)) * 480) || 360;
+    snap.width = 360;
+    snap.height = Math.round((video.videoHeight / (video.videoWidth || 1)) * 360) || 270;
     snap.getContext("2d").drawImage(video, 0, 0, snap.width, snap.height);
-    const base64Img = snap.toDataURL("image/jpeg", 0.72);
+    const base64Img = snap.toDataURL("image/jpeg", 0.55);
 
-    const promptQ = questionText || "Is tasveer ko dekho aur sirf Roman Urdu (English alphabets) mein 2 lines mein batao ke yahan kya cheez ya halaat nazar aa rahe hain aur kya sahi ya ghalat hai.";
+    const promptQ = questionText || "Is tasveer ko dekho aur sirf Roman Urdu mein 1-2 lines mein batao kya nazar aa raha hai.";
     const payload = {
-      max_tokens: 150,
+      max_tokens: 110,
       messages: [
         {
           role: "user",
           content: [
-            { type: "text", text: "Reply ONLY in Roman Urdu (English letters). Never use Arabic or Urdu script. " + promptQ },
+            { type: "text", text: "Reply ONLY in Roman Urdu (English letters). " + promptQ },
             { type: "image_url", image_url: { url: base64Img } }
           ]
         }
@@ -481,11 +538,15 @@
     };
 
     try {
+      const ctrl = new AbortController();
+      const tId = setTimeout(() => ctrl.abort(), 14000);
       const freeRes = await fetch("https://text.pollinations.ai/openai", {
         method: "POST",
+        signal: ctrl.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ model: "openai", ...payload })
       });
+      clearTimeout(tId);
       const freeData = await freeRes.json();
       const freeReply = freeData?.choices?.[0]?.message?.content;
       if (freeReply) {
@@ -496,7 +557,7 @@
       }
     } catch (e) {}
 
-    speak("Camera jaiza mein internet rukawat aa rahi hai Shahzada, ek baar phir Abhi Jaiza Lo dabayein.", "sad");
+    speak("Abhi network bohot zyada slow hai Shahzada, thori der baad Abhi Jaiza Lo dabayein.", "sad");
   }
 
   // ==========================================
@@ -518,12 +579,12 @@
     const p = (customPrompt || document.getElementById("imgPromptInput").value || "").trim();
     if (!p) {
       document.getElementById("studioPanel").classList.add("open");
-      speak("Pehle likhein ya bolein ke kaisi tasveer banani hai Shahzada.", "love");
+      speak("Pehle likhein ke kaisi tasveer banani hai Shahzada.", "love");
       return;
     }
     document.getElementById("studioPanel").classList.add("open");
-    speak("Aapki AI tasveer bana rahi hoon Shahzada, bas 4 second rukein...", "love");
-    const url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p + ", photorealistic, 8k, studio lighting") + "?width=768&height=768&nologo=true&seed=" + Math.floor(Math.random() * 99999);
+    speak("Aapki AI tasveer bana rahi hoon Shahzada...", "love");
+    const url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p + ", photorealistic, studio lighting") + "?width=512&height=512&nologo=true&seed=" + Math.floor(Math.random() * 99999);
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
@@ -536,7 +597,7 @@
       document.getElementById("editToolsRow").style.display = "flex";
       speak("Yeh lein Shahzada, aapki tasveer tayyar hai!", "love");
     };
-    img.onerror = () => speak("Tasveer load hone mein waqt lag raha hai, ek baar phir dabayein.", "sad");
+    img.onerror = () => speak("Network slow hone ki wajah se tasveer nahi khuli, ek baar phir dabayein.", "sad");
     img.src = url;
   }
 
@@ -804,7 +865,7 @@
     speak("Kitab parhna rok diya hai.", "love");
   }
 
-  // Mobile Apps (Supports English + Roman Urdu + Urdu Script)
+  // Mobile Apps
   function openMobileApp(appNameRaw) {
     const name = (appNameRaw || "").toLowerCase().trim();
     if (!name) return false;
@@ -867,23 +928,21 @@
     return false;
   }
 
-  function processAIReplyText(reply, isVisitorMode = false) {
+  function processAIReplyText(reply) {
     let detectedMood = "love";
     if (reply.includes("[ANGRY]")) detectedMood = "angry";
     else if (reply.includes("[CARE]")) detectedMood = "sad";
 
-    if (!isVisitorMode) {
-      const camMatch = reply.match(/\[\[CAM:([^\]]+)\]\]/i);
-      if (camMatch) { openVisionCamera(true, camMatch[1].trim()); return; }
-      const callMatch = reply.match(/\[\[CALL:([^\]]+)\]\]/i);
-      if (callMatch && callMatch[1]) triggerPhoneCall(callMatch[1].trim());
-      const appMatch = reply.match(/\[\[APP:([^\]]+)\]\]/i);
-      if (appMatch && appMatch[1]) openMobileApp(appMatch[1].trim());
-      const picMatch = reply.match(/\[\[PIC:([^\]]+)\]\]/i);
-      if (picMatch && picMatch[1]) generateAIPic(picMatch[1].trim());
-      const memMatch = reply.match(/\[\[MEM:([^\]]+)\]\]/i);
-      if (memMatch && memMatch[1]) saveMemory(memMatch[1].trim());
-    }
+    const camMatch = reply.match(/\[\[CAM:([^\]]+)\]\]/i);
+    if (camMatch) { openVisionCamera(true, camMatch[1].trim()); return; }
+    const callMatch = reply.match(/\[\[CALL:([^\]]+)\]\]/i);
+    if (callMatch && callMatch[1]) triggerPhoneCall(callMatch[1].trim());
+    const appMatch = reply.match(/\[\[APP:([^\]]+)\]\]/i);
+    if (appMatch && appMatch[1]) openMobileApp(appMatch[1].trim());
+    const picMatch = reply.match(/\[\[PIC:([^\]]+)\]\]/i);
+    if (picMatch && picMatch[1]) generateAIPic(picMatch[1].trim());
+    const memMatch = reply.match(/\[\[MEM:([^\]]+)\]\]/i);
+    if (memMatch && memMatch[1]) saveMemory(memMatch[1].trim());
 
     const cleanReply = reply
       .replace(/<think>[\s\S]*?<\/think>/gi, "")
@@ -892,94 +951,82 @@
       .replace(/\*/g, "")
       .trim();
 
-    if (isVisitorMode) {
-      document.getElementById("ayoumeLog").innerText = "Jawab diya: " + cleanReply;
-    } else {
-      chatHistory.push({ role: "assistant", content: cleanReply });
-      localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
-    }
     speak(cleanReply, detectedMood);
   }
 
-  async function askRealAI(userPrompt, isVisitorMode = false) {
-    document.getElementById("responseBox").innerText = "Soch rahi hoon...";
-
-    const memoryText = userMemories.length > 0 ? ("Memories: " + userMemories.slice(-4).join("; ") + ". ") : "";
-    const sysPrompt = isVisitorMode
-      ? "You are Stonic AI, Dr. Shahzada's personal assistant. Reply ONLY in Roman Urdu (English alphabets, NEVER Arabic or Urdu script) in 1-2 short sentences telling the visitor that you are Shahzada's personal assistant and he is currently offline."
-      : "You are Stonic AI, Dr. Shahzada's personal Android phone assistant. You have full native Android bridge access to open apps, make phone calls, read/send SMS, and use the camera. Never say you cannot control the phone. " +
-        "CRITICAL RULE: Reply ONLY in Roman Urdu written in English alphabets. NEVER write in Arabic or Urdu script! " +
-        "If user asks to call someone, end with [[CALL:ContactName]]. " +
-        "If user asks to open an app, end with [[APP:AppName]]. " +
-        "If user asks to generate an image, end with [[PIC:EnglishPrompt]]. " +
-        "If user asks to look with camera, end with [[CAM:Question]]. " +
-        "If user asks to remember something, end with [[MEM:Fact]]. " +
-        memoryText +
-        "Start your response with [LOVE], [ANGRY], or [CARE].";
-
-    const msgList = isVisitorMode
-      ? [{ role: "user", content: userPrompt }]
-      : (() => {
-          chatHistory.push({ role: "user", content: userPrompt });
-          if (chatHistory.length > 4) chatHistory = chatHistory.slice(-4);
-          return chatHistory;
-        })();
-
-    // 1. Fast direct Groq call (single fast model for 3G/H+ speed)
-    if (apiKey) {
-      const cleanKey = apiKey.replace(/\s+/g, "");
-      const fastModels = workingModelId ? [workingModelId] : ["llama-3.3-70b-versatile", "gemma2-9b-it", "mixtral-8x7b-32768"];
-      for (const modelId of fastModels) {
-        try {
-          const ctrl = new AbortController();
-          const tId = setTimeout(() => ctrl.abort(), 5000);
-          const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-            method: "POST",
-            signal: ctrl.signal,
-            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cleanKey },
-            body: JSON.stringify({
-              model: modelId,
-              max_tokens: 120,
-              temperature: 0.7,
-              messages: [{ role: "system", content: sysPrompt }, ...msgList]
-            })
-          });
-          clearTimeout(tId);
-          const data = await res.json();
-          const reply = data?.choices?.[0]?.message?.content;
-          if (reply && !/[\u0600-\u06FF]/.test(reply)) {
-            workingModelId = modelId;
-            localStorage.setItem("stonic_working_model", modelId);
-            processAIReplyText(reply, isVisitorMode);
-            return;
-          }
-        } catch (e) {}
-      }
+  async function askRealAI(userPrompt) {
+    // 1. Pehle 0-KB Instant Local Brain check karein (0.1 sec mein jawab!)
+    const instant = getInstantLocalReply(userPrompt);
+    if (instant) {
+      speak(instant.text, instant.mood);
+      return;
     }
 
-    // 2. Fast Free Pollinations Fallback (with 7s timeout for H+ network)
+    document.getElementById("responseBox").innerText = "Soch rahi hoon...";
+
+    // Ultra-lightweight prompt (sirf 250 bytes) taake 0.94 KB/s (H+) par bhi foran jaye
+    const shortSys = "You are Stonic AI, Dr. Shahzada's assistant. Reply in 1-2 short Roman Urdu sentences (English letters only, NO Arabic/Urdu script). Start with [LOVE], [ANGRY], or [CARE].";
+
+    // 2. Groq Ultra-Light Call (14s timeout for slow H+ network)
+    if (apiKey) {
+      const cleanKey = apiKey.replace(/\s+/g, "");
+      const modelId = workingModelId || "llama-3.1-8b-instant";
+      try {
+        const ctrl = new AbortController();
+        const tId = setTimeout(() => ctrl.abort(), 14000);
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          signal: ctrl.signal,
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cleanKey },
+          body: JSON.stringify({
+            model: modelId,
+            max_tokens: 90,
+            temperature: 0.7,
+            messages: [
+              { role: "system", content: shortSys },
+              { role: "user", content: userPrompt }
+            ]
+          })
+        });
+        clearTimeout(tId);
+        const data = await res.json();
+        const reply = data?.choices?.[0]?.message?.content;
+        if (reply && !/[\u0600-\u06FF]/.test(reply)) {
+          workingModelId = modelId;
+          localStorage.setItem("stonic_working_model", modelId);
+          processAIReplyText(reply);
+          return;
+        }
+      } catch (e) {}
+    }
+
+    // 3. Free Pollinations Ultra-Light Call (14s timeout)
     try {
       const ctrl2 = new AbortController();
-      const tId2 = setTimeout(() => ctrl2.abort(), 7000);
+      const tId2 = setTimeout(() => ctrl2.abort(), 14000);
       const freeRes = await fetch("https://text.pollinations.ai/openai", {
         method: "POST",
         signal: ctrl2.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           model: "openai",
-          messages: [{ role: "system", content: sysPrompt }, ...msgList]
+          messages: [
+            { role: "system", content: shortSys },
+            { role: "user", content: userPrompt }
+          ]
         })
       });
       clearTimeout(tId2);
       const freeData = await freeRes.json();
       const freeReply = freeData?.choices?.[0]?.message?.content;
       if (freeReply) {
-        processAIReplyText(freeReply, isVisitorMode);
+        processAIReplyText(freeReply);
         return;
       }
     } catch (e) {}
 
-    speak("Internet slow hai Shahzada, ek baar phir bolein.", "sad");
+    // Agar data bilkul band ho ya 0 KB/s ho to bhi pyar se sambhalein
+    speak("Shahzada, aapke mobile ka internet signal abhi H-plus par bohot kamzor hai, lekin main sun rahi hoon — aap app kholne, call milane ya yaad rakhne ka hukam dein!", "love");
   }
 
   function handleCommand(rawCmd) {
@@ -1068,7 +1115,7 @@
       return;
     }
 
-    // Open App Triggers (Includes آن کرو / کھولو / چلاؤ / on karo / open)
+    // Open App Triggers
     if (
       q.includes("kholo") || q.includes("open") || q.includes("chalo") || q.includes("chalao") ||
       q.includes("on karo") || q.includes("on kro") || q.includes("start karo") ||
@@ -1084,7 +1131,7 @@
       }
     }
 
-    askRealAI(cmd, false);
+    askRealAI(cmd);
   }
 
   function submitInput() {
