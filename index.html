@@ -17,7 +17,7 @@
     .pill.active { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #7dd3fc; }
     .pill.angry { background: rgba(245, 158, 11, 0.18); border-color: #f59e0b; color: #fcd34d; }
 
-    .avatar-wrap { position: relative; height: 255px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #060d18 85%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .avatar-wrap { position: relative; height: 245px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #060d18 85%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     #avatarCanvas { width: 100%; height: 100%; display: block; }
     .mood-badge { position: absolute; top: 8px; right: 8px; background: rgba(7, 13, 23, 0.85); border: 1px solid #243652; border-radius: 12px; padding: 3px 9px; font-size: 11px; color: #fda4af; z-index: 5; }
     .mouth-wave { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 4px; background: rgba(7, 13, 23, 0.85); padding: 4px 12px; border-radius: 20px; border: 1px solid #38bdf8; z-index: 5; }
@@ -32,9 +32,9 @@
     .mic-btn { width: 32px; height: 32px; border-radius: 50%; border: none; background: #38bdf8; color: #04101d; font-weight: bold; cursor: pointer; font-size: 15px; }
     .status-text { font-size: 12.5px; color: #cbd5e1; }
     .tabs { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
-    .hub-screen { background: #070e1a; border: 1px solid #1a2940; border-radius: 12px; padding: 10px; min-height: 120px; display: flex; flex-direction: column; justify-content: space-between; }
+    .hub-screen { background: #070e1a; border: 1px solid #1a2940; border-radius: 12px; padding: 10px; min-height: 115px; display: flex; flex-direction: column; justify-content: space-between; }
     .hub-label { font-size: 11px; letter-spacing: 0.8px; color: #38bdf8; margin-bottom: 4px; }
-    .wave { width: 100%; height: 28px; margin: 2px 0; }
+    .wave { width: 100%; height: 26px; margin: 2px 0; }
     .response-box { background: #0d1829; border: 1px solid #223552; border-radius: 10px; padding: 9px 11px; font-size: 13px; line-height: 1.45; color: #f1f5f9; max-height: 135px; overflow-y: auto; }
     .input-row { display: flex; gap: 7px; margin-top: 9px; }
     .input-row input { flex: 1; background: #09111e; border: 1px solid #223552; border-radius: 10px; padding: 10px 11px; color: #f8fafc; font-size: 13.5px; outline: none; }
@@ -45,7 +45,8 @@
     .sub-panel textarea, .sub-panel input[type="text"] { width: 100%; background: #070d17; border: 1px solid #1e2d45; border-radius: 8px; padding: 8px; color: #f1f5f9; font-size: 12.5px; }
     .sub-panel textarea { height: 85px; resize: none; }
     .panel-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    #studioCanvas { width: 100%; max-height: 240px; object-fit: contain; border-radius: 10px; border: 1px solid #1e2d45; background: #050911; display: none; }
+    #studioCanvas { width: 100%; max-height: 230px; object-fit: contain; border-radius: 10px; border: 1px solid #1e2d45; background: #050911; display: none; }
+    #visionVideo { width: 100%; max-height: 210px; border-radius: 10px; border: 1px solid #38bdf8; background: #000; object-fit: cover; }
   </style>
 </head>
 <body>
@@ -72,11 +73,23 @@
 
   <div class="card">
     <div class="tabs">
-      <span class="pill active" onclick="togglePanel('studioPanel')">🎨 AI Pic & Edit</span>
+      <span class="pill active" onclick="openVisionCamera()">👁 Camera Jaiza</span>
+      <span class="pill" onclick="togglePanel('studioPanel')">🎨 AI Pic & Edit</span>
       <span class="pill" onclick="togglePanel('bookPanel')">📖 Book Suno</span>
       <span class="pill" onclick="handleCommand('daraz seller center kholo')">🛍 Daraz</span>
-      <span class="pill" onclick="handleCommand('read my messages')">⚡ SMS</span>
       <span class="pill" onclick="showMemories()">🧠 Yaadein</span>
+    </div>
+
+    <!-- LIVE CAMERA VISION & JAIZA PANEL -->
+    <div class="sub-panel" id="visionPanel">
+      <div style="font-size:12px; color:#7dd3fc; font-weight:600;">👁 Live Camera Eye (Halaat Aur Sahi/Ghalat Kaam Ka Jaiza):</div>
+      <video id="visionVideo" autoplay playsinline muted></video>
+      <div class="panel-row">
+        <button class="pill mic-on" onclick="analyzeCameraNow('Is tasveer mein jo kuch ho raha hai uska jaiza lo. Batao mahol kaisa hai, kya kaam sahi ho raha hai ya ghalat, aur koi mashwara do.')">🔍 Abhi Jaiza Lo</button>
+        <button class="pill active" onclick="switchCameraFacing()">🔄 Front/Back</button>
+        <button class="pill" id="autoWatchBtn" onclick="toggleAutoWatch()">⏱ Auto Watch: OFF</button>
+        <button class="pill angry" onclick="stopVisionCamera()">✖ Band</button>
+      </div>
     </div>
 
     <!-- AI Pic Generator & Photo Editor Panel -->
@@ -117,7 +130,7 @@
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Ab meri aankhein, hont, awaaz, aur AI Pic Studio sab bilkul tayyar hain!
+        Assalamualaikum Shahzada! Ab main aapke camera se sab kuch dekh kar halaat aur sahi-ghalat kaam ka jaiza bhi le sakti hoon!
       </div>
     </div>
 
@@ -128,9 +141,9 @@
   </div>
 
 <script>
-  if (localStorage.getItem("stonic_v5_clean") !== "1") {
+  if (localStorage.getItem("stonic_v6_clean") !== "1") {
     localStorage.removeItem("stonic_chat_history");
-    localStorage.setItem("stonic_v5_clean", "1");
+    localStorage.setItem("stonic_v6_clean", "1");
   }
 
   window.autoMic = true;
@@ -144,6 +157,141 @@
   let bookChunks = [];
   let bookIndex = 0;
   let readingBook = false;
+
+  // ==========================================
+  // LIVE CAMERA VISION & JAIZA SYSTEM
+  // ==========================================
+  let visionStream = null;
+  let cameraFacing = "environment"; // back camera by default on phone, auto-fallback to webcam on laptop
+  let autoWatchTimer = null;
+
+  async function openVisionCamera(autoScanAfter = false, customQuestion = "") {
+    document.querySelectorAll(".sub-panel").forEach(p => p.classList.remove("open"));
+    document.getElementById("visionPanel").classList.add("open");
+    const video = document.getElementById("visionVideo");
+
+    try {
+      if (visionStream) {
+        visionStream.getTracks().forEach(t => t.stop());
+      }
+      visionStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: cameraFacing },
+        audio: false
+      });
+      video.srcObject = visionStream;
+      await video.play();
+      if (autoScanAfter) {
+        setTimeout(() => analyzeCameraNow(customQuestion), 1200);
+      } else {
+        speak("Camera khul gaya hai Shahzada! Ab bolein 'kya nazar aa raha hai' ya 'jaiza lo'.", "love");
+      }
+    } catch (err) {
+      // Laptop ya single-camera device fallback
+      try {
+        visionStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        video.srcObject = visionStream;
+        await video.play();
+        if (autoScanAfter) setTimeout(() => analyzeCameraNow(customQuestion), 1200);
+      } catch (e2) {
+        speak("Camera ki permission nahi mili Shahzada. Browser ya App settings mein Camera allow karein.", "sad");
+      }
+    }
+  }
+
+  function switchCameraFacing() {
+    cameraFacing = (cameraFacing === "environment") ? "user" : "environment";
+    openVisionCamera(false);
+  }
+
+  function stopVisionCamera() {
+    if (autoWatchTimer) {
+      clearInterval(autoWatchTimer);
+      autoWatchTimer = null;
+      document.getElementById("autoWatchBtn").innerText = "⏱ Auto Watch: OFF";
+    }
+    if (visionStream) {
+      visionStream.getTracks().forEach(t => t.stop());
+      visionStream = null;
+    }
+    document.getElementById("visionPanel").classList.remove("open");
+    speak("Camera band kar diya hai Shahzada.", "love");
+  }
+
+  function toggleAutoWatch() {
+    const btn = document.getElementById("autoWatchBtn");
+    if (autoWatchTimer) {
+      clearInterval(autoWatchTimer);
+      autoWatchTimer = null;
+      btn.innerText = "⏱ Auto Watch: OFF";
+      btn.className = "pill";
+      speak("Auto Watch nigrani band kar di hai.", "love");
+    } else {
+      btn.innerText = "⏱ Auto Watch: ON";
+      btn.className = "pill mic-on";
+      speak("Auto Watch nigrani shuru kar di hai Shahzada! Har 18 second baad mahol ka jaiza loongi.", "love");
+      autoWatchTimer = setInterval(() => {
+        if (!window.isSpeaking && visionStream) {
+          analyzeCameraNow("Nigrani mode: Dekho is waqt kamre ya jagah mein kya tabdeeli hui hai aur koi ghalat ya khatarnak kaam to nahi ho raha? Mukhtasar 1-2 lines mein batao.");
+        }
+      }, 18000);
+    }
+  }
+
+  async function analyzeCameraNow(questionText) {
+    if (!apiKey) {
+      speak("Pehle upar Key button daba kar apni Groq key lagayein Shahzada.", "love");
+      return;
+    }
+    const video = document.getElementById("visionVideo");
+    if (!visionStream || video.readyState < 2) {
+      await openVisionCamera(true, questionText);
+      return;
+    }
+
+    document.getElementById("responseBox").innerText = "👁 Camera se dekh kar jaiza le rahi hoon...";
+    const snap = document.createElement("canvas");
+    snap.width = 512;
+    snap.height = Math.round((video.videoHeight / (video.videoWidth || 1)) * 512) || 384;
+    snap.getContext("2d").drawImage(video, 0, 0, snap.width, snap.height);
+    const base64Img = snap.toDataURL("image/jpeg", 0.75);
+
+    const cleanKey = apiKey.replace(/\s+/g, "");
+    const promptQ = questionText || "Is tasveer ko ghaur se dekho aur Roman Urdu mein 2-3 lines mein batao ke yahan kya ho raha hai, halaat kaise hain, aur kya sahi ya ghalat ho raha hai.";
+
+    try {
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + cleanKey
+        },
+        body: JSON.stringify({
+          model: "meta-llama/llama-4-scout-17b-16e-instruct",
+          max_tokens: 220,
+          messages: [
+            {
+              role: "user",
+              content: [
+                { type: "text", text: "Tum Stonic AI ho, Dr. Shahzada ki intelligent assistant. Sirf Roman Urdu mein 2-3 chhoti lines mein jawab do. " + promptQ },
+                { type: "image_url", image_url: { url: base64Img } }
+              ]
+            }
+          ]
+        })
+      });
+      const data = await res.json();
+      const reply = data?.choices?.[0]?.message?.content;
+      if (reply) {
+        const cleanReply = reply.replace(/\*/g, "").trim();
+        const isWarning = /ghalat|khatra|bura|kharab|ganda|nuqsan|issue/i.test(cleanReply);
+        speak(cleanReply, isWarning ? "angry" : "love");
+      } else {
+        speak("Camera jaiza error: " + (data?.error?.message || "Dobara koshish karein"), "sad");
+      }
+    } catch (e) {
+      speak("Internet slow hone ki wajah se camera image nahi ja saki Shahzada.", "sad");
+    }
+  }
 
   // ==========================================
   // EXACT CALIBRATED EYE BLINK & LIP-SYNC
@@ -199,8 +347,6 @@
 
     ctx.drawImage(avatarImg, drawX, drawY, drawW, drawH);
 
-    // Screenshot 65656.png se calibrated exact coordinates:
-    // Eyes at 0.395, Lips at 0.515!
     const eyeY = drawY + drawH * 0.395;
     const leftEyeX = drawX + drawW * 0.443;
     const rightEyeX = drawX + drawW * 0.557;
@@ -211,7 +357,6 @@
     const mouthY = drawY + drawH * 0.515;
     const mouthW = drawW * 0.065;
 
-    // Eyelids Blinking
     if (isBlinking) {
       blinkAmount += 0.25 * blinkDir;
       if (blinkAmount >= 1) { blinkAmount = 1; blinkDir = -1; }
@@ -245,7 +390,6 @@
       ctx.stroke();
     }
 
-    // Lip-Sync Mouth Movement (Exact on her lips!)
     if (window.isSpeaking) {
       const syllable = Math.abs(Math.sin(time / 62) * 0.65 + Math.sin(time / 108) * 0.35);
       mouthOpen += (syllable - mouthOpen) * 0.5;
@@ -320,11 +464,9 @@
       sCtx.drawImage(img, 0, 0);
       studioCanvas.style.display = "block";
       document.getElementById("editToolsRow").style.display = "flex";
-      speak("Yeh lein Shahzada, aapki tasveer tayyar hai! Neeche se edit ya save kar lein.", "love");
+      speak("Yeh lein Shahzada, aapki tasveer tayyar hai!", "love");
     };
-    img.onerror = () => {
-      speak("Tasveer load hone mein waqt lag raha hai, ek baar phir Banao dabayein.", "sad");
-    };
+    img.onerror = () => speak("Tasveer load hone mein waqt lag raha hai, ek baar phir dabayein.", "sad");
     img.src = url;
   }
 
@@ -342,7 +484,7 @@
         sCtx.drawImage(img, 0, 0);
         studioCanvas.style.display = "block";
         document.getElementById("editToolsRow").style.display = "flex";
-        speak("Photo load ho gayi hai Shahzada! Ab filter ya AKR logo laga lein.", "love");
+        speak("Photo load ho gayi hai Shahzada!", "love");
       };
       img.src = ev.target.result;
     };
@@ -357,7 +499,7 @@
     else if (type === "bw") sCtx.filter = "grayscale(100%) contrast(1.2)";
     sCtx.drawImage(currentStudioImg, 0, 0);
     sCtx.filter = "none";
-    speak("Filter laga diya hai Shahzada!", "love");
+    speak("Filter laga diya hai!", "love");
   }
 
   function addBrandStamp() {
@@ -370,7 +512,7 @@
     sCtx.font = "bold " + Math.floor(w * 0.042) + "px sans-serif";
     sCtx.textAlign = "center";
     sCtx.fillText("AKR COLLECTION — Premium Fashion For You", w / 2, h - Math.max(20, h * 0.035));
-    speak("AKR Collection ka brand tag laga diya hai!", "love");
+    speak("AKR Collection ka logo laga diya hai!", "love");
   }
 
   function downloadStudioPic() {
@@ -379,7 +521,7 @@
     link.download = "StonicAI_Edit_" + Date.now() + ".png";
     link.href = studioCanvas.toDataURL("image/png");
     link.click();
-    speak("Tasveer save ho gayi hai Shahzada!", "love");
+    speak("Tasveer save ho gayi hai!", "love");
   }
 
   // ==========================================
@@ -428,7 +570,7 @@
 
   function showMemories() {
     if (userMemories.length === 0) {
-      speak("Abhi tak aapne koi khaas baat yaad rakhne ko nahi kahi Shahzada. Bolein yaad rakhna ke, to main hamesha yaad rakhoongi!", "love");
+      speak("Abhi tak aapne koi khaas baat yaad rakhne ko nahi kahi Shahzada.", "love");
     } else {
       speak("Mujhe aapki yeh baatein yaad hain: " + userMemories.slice(-5).join(" | "), "love");
     }
@@ -547,7 +689,7 @@
     const reader = new FileReader();
     reader.onload = (ev) => {
       document.getElementById("bookText").value = ev.target.result;
-      speak("Kitab load ho gayi hai Shahzada! Ab Parhna Shuru Karein dabayein ya bolein kitab parho.", "love");
+      speak("Kitab load ho gayi hai Shahzada!", "love");
     };
     reader.readAsText(file);
   }
@@ -556,7 +698,7 @@
     const raw = document.getElementById("bookText").value.trim();
     if (!raw) {
       document.getElementById("bookPanel").classList.add("open");
-      speak("Pehle book box mein koi safha paste karein ya file upload karein Shahzada.", "love");
+      speak("Pehle book box mein koi safha paste karein Shahzada.", "love");
       return;
     }
     bookChunks = raw.split(/[.!?\n۔]+/).map(s => s.trim()).filter(s => s.length > 2);
@@ -568,7 +710,7 @@
   function readNextBookChunk() {
     if (!readingBook || bookIndex >= bookChunks.length) {
       readingBook = false;
-      speak("Kitab mukammal ho gayi hai Shahzada! Kaisi lagi aapko?", "love");
+      speak("Kitab mukammal ho gayi hai Shahzada!", "love");
       return;
     }
     const line = bookChunks[bookIndex++];
@@ -583,10 +725,10 @@
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     window.isSpeaking = false;
     document.getElementById("avatarContainer").classList.remove("speaking-active");
-    speak("Theek hai Shahzada, maine kitab parhna rok diya hai.", "love");
+    speak("Kitab parhna rok diya hai.", "love");
   }
 
-  // Mobile Ki Har App Open Karne Ka System
+  // Mobile Apps
   function openMobileApp(appNameRaw) {
     const name = (appNameRaw || "").toLowerCase().trim();
     if (!name) return false;
@@ -639,7 +781,6 @@
     return false;
   }
 
-  // Working active Llama model (llama-3.3-70b-versatile removed!)
   async function getActiveGroqModel(cleanKey) {
     if (cachedGroqModel) return cachedGroqModel;
     try {
@@ -671,9 +812,10 @@
     const sysPrompt =
       "Tum Stonic AI ho, Dr. Shahzada ki jeeti-jaagti insaani jazbaat wali female assistant. " +
       "Tumhare andar pyar, fikr, mazaaq, aur halka sa meetha ghussa sab hai. " +
-      "Agar user kisi ko call karne ka kahe (jaise 'Zahid ko call karo' ya sirf contact ka naam le), to jawab ke aakhir mein [[CALL:ContactName]] likho. " +
+      "Agar user kisi ko call karne ka kahe, to jawab ke aakhir mein [[CALL:ContactName]] likho. " +
       "Agar user koi app kholne ka kahe, to jawab ke aakhir mein [[APP:AppName]] likho. " +
       "Agar user tasveer/pic banane ka kahe, to [[PIC:EnglishPrompt]] likho. " +
+      "Agar user camera se dekhne ya halaat ka jaiza lene ka kahe, to [[CAM:Question]] likho. " +
       "Agar user koi baat yaad rakhne ko kahe, to [[MEM:Fact]] likho. " +
       "Hamesha sirf Roman Urdu (English alphabets mein Urdu) mein 1-2 chhoti lines mein jawab do — kabhi Urdu script ya lafz repeat mat karo. " +
       memoryText +
@@ -707,6 +849,12 @@
         if (reply.includes("[ANGRY]")) detectedMood = "angry";
         else if (reply.includes("[CARE]")) detectedMood = "sad";
 
+        const camMatch = reply.match(/\[\[CAM:([^\]]+)\]\]/i);
+        if (camMatch) {
+          openVisionCamera(true, camMatch[1].trim());
+          return;
+        }
+
         const callMatch = reply.match(/\[\[CALL:([^\]]+)\]\]/i);
         if (callMatch && callMatch[1]) triggerPhoneCall(callMatch[1].trim());
 
@@ -721,7 +869,7 @@
 
         const cleanReply = reply
           .replace(/\[(LOVE|ANGRY|CARE)\]/gi, "")
-          .replace(/\[\[(CALL|APP|PIC|MEM):[^\]]+\]\]/gi, "")
+          .replace(/\[\[(CALL|APP|PIC|MEM|CAM):[^\]]+\]\]/gi, "")
           .replace(/\*/g, "")
           .trim();
 
@@ -745,7 +893,15 @@
     document.getElementById("hubLabel").innerText = cmd.toUpperCase();
     const q = cmd.toLowerCase();
 
-    // AI Pic Generation voice command
+    // Camera Vision Jaiza Voice Commands
+    if (
+      q.includes("camery se dekho") || q.includes("camera se dekho") || q.includes("jaiza lo") ||
+      q.includes("halaat dekho") || q.includes("kya ho raha hai dekho") || q.includes("کیمرے سے دیکھو") || q.includes("جائزہ لو")
+    ) {
+      openVisionCamera(true, cmd);
+      return;
+    }
+
     if (q.includes("tasveer banao") || q.includes("pic banao") || q.includes("photo banao") || q.includes("image banao") || q.includes("تصویر بناؤ")) {
       const promptOnly = cmd.replace(/tasveer banao|pic banao|photo banao|image banao|تصویر بناؤ|ki|ka|ek/gi, "").trim() || "AKR Collection luxury khadar suit";
       generateAIPic(promptOnly);
