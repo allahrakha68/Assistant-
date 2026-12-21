@@ -143,7 +143,7 @@
     </div>
 
     <div class="hub-screen">
-      <div class="hub-label" id="hubLabel">STONIC AI v17 FINAL</div>
+      <div class="hub-label" id="hubLabel">STONIC AI v18 DIRECT</div>
       <svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none">
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#22d3ee" stroke-width="2.5" />
       </svg>
@@ -165,7 +165,6 @@
   let lastSpeakEndTime = 0;
   let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
   let apiKey = localStorage.getItem("stonic_gemini_key") || "";
-  let cachedGroqModel = localStorage.getItem("stonic_valid_model") || "";
   let userMemories = JSON.parse(localStorage.getItem("stonic_memories") || "[]");
   let bookChunks = [];
   let bookIndex = 0;
@@ -686,8 +685,6 @@
     const k = prompt("Apni Groq API Key yahan paste karein (gsk_...):", apiKey);
     if (k !== null && k.trim()) {
       apiKey = k.replace(/\s+/g, "");
-      cachedGroqModel = "";
-      localStorage.removeItem("stonic_valid_model");
       localStorage.setItem("stonic_gemini_key", apiKey);
       speak("API Key save ho gayi hai meri jaan! Ab main bilkul tayyar hoon.", "love");
     }
@@ -957,7 +954,7 @@
   }
 
   // ==========================================
-  // AUTO-MODEL DISCOVERY + GROQ ENGINE
+  // DIRECT GROQ ENGINE (EXACT ERROR REPORTING)
   // ==========================================
   async function askRealAI(userPrompt) {
     const instant = getInstantLocalReply(userPrompt);
@@ -969,52 +966,35 @@
     document.getElementById("responseBox").innerText = "Soch rahi hoon...";
     const shortSys = "Reply in 1 short Roman Urdu sentence (English letters only). Start with [LOVE], [ANGRY], or [CARE].";
 
-    if (apiKey && apiKey.startsWith("gsk_")) {
-      const cleanKey = apiKey.replace(/\s+/g, "");
-      try {
-        if (!cachedGroqModel) {
-          const mRes = await fetch("https://api.groq.com/openai/v1/models", {
-            headers: { "Authorization": "Bearer " + cleanKey }
-          });
-          const mData = await mRes.json();
-          const list = (mData?.data || []).map(m => m.id).filter(id => !/whisper|guard|tts|embed|orpheus|playai|vision/i.test(id));
-          cachedGroqModel =
-            list.find(id => id.includes("gpt-oss-20b")) ||
-            list.find(id => id.includes("qwen3")) ||
-            list.find(id => id.includes("gpt-oss-120b")) ||
-            list[0] ||
-            "openai/gpt-oss-20b";
-          localStorage.setItem("stonic_valid_model", cachedGroqModel);
-        }
-
-        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cleanKey },
-          body: JSON.stringify({
-            model: cachedGroqModel,
-            max_tokens: 80,
-            temperature: 0.6,
-            messages: [
-              { role: "system", content: shortSys },
-              { role: "user", content: userPrompt }
-            ]
-          })
-        });
-        const d = await res.json();
-        const txt = d?.choices?.[0]?.message?.content;
-        if (txt && !/[\u0600-\u06FF]/.test(txt)) {
-          processAIReplyText(txt);
-          return;
-        }
-        cachedGroqModel = "";
-        localStorage.removeItem("stonic_valid_model");
-      } catch (e) {}
-    } else {
+    if (!apiKey || !apiKey.trim()) {
       speak("Shahzada, upar Key button daba kar apni Groq API key paste karein!", "love");
       return;
     }
 
-    speak("Shahzada, ek baar phir bolein — ab model set ho gaya hai!", "love");
+    const cleanKey = apiKey.replace(/\s+/g, "");
+    try {
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cleanKey },
+        body: JSON.stringify({
+          model: "llama-3.3-70b-versatile",
+          max_tokens: 80,
+          messages: [
+            { role: "system", content: shortSys },
+            { role: "user", content: userPrompt }
+          ]
+        })
+      });
+      const d = await res.json();
+      if (d?.choices?.[0]?.message?.content) {
+        processAIReplyText(d.choices[0].message.content);
+        return;
+      }
+      speak("Groq Error: " + (d?.error?.message || JSON.stringify(d)), "sad");
+      return;
+    } catch (e) {
+      speak("Network Error: " + e.message, "sad");
+    }
   }
 
   function handleCommand(rawCmd) {
