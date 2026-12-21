@@ -40,10 +40,12 @@
     .input-row input { flex: 1; background: #09111e; border: 1px solid #223552; border-radius: 10px; padding: 10px 11px; color: #f8fafc; font-size: 13.5px; outline: none; }
     .input-row button { background: #38bdf8; color: #04101d; border: none; border-radius: 10px; padding: 0 16px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
 
-    .book-panel { display: none; flex-direction: column; gap: 8px; margin-top: 8px; background: #09111e; border: 1px solid #223552; border-radius: 12px; padding: 10px; }
-    .book-panel.open { display: flex; }
-    .book-panel textarea { width: 100%; height: 90px; background: #070d17; border: 1px solid #1e2d45; border-radius: 8px; padding: 8px; color: #f1f5f9; font-size: 12.5px; resize: none; }
-    .book-controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .sub-panel { display: none; flex-direction: column; gap: 8px; margin-bottom: 8px; background: #09111e; border: 1px solid #223552; border-radius: 12px; padding: 10px; }
+    .sub-panel.open { display: flex; }
+    .sub-panel textarea, .sub-panel input[type="text"] { width: 100%; background: #070d17; border: 1px solid #1e2d45; border-radius: 8px; padding: 8px; color: #f1f5f9; font-size: 12.5px; }
+    .sub-panel textarea { height: 85px; resize: none; }
+    .panel-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    #studioCanvas { width: 100%; max-height: 240px; object-fit: contain; border-radius: 10px; border: 1px solid #1e2d45; background: #050911; display: none; }
   </style>
 </head>
 <body>
@@ -70,17 +72,40 @@
 
   <div class="card">
     <div class="tabs">
-      <span class="pill active" onclick="toggleBookPanel()">📖 Book Suno</span>
+      <span class="pill active" onclick="togglePanel('studioPanel')">🎨 AI Pic & Edit</span>
+      <span class="pill" onclick="togglePanel('bookPanel')">📖 Book Suno</span>
       <span class="pill" onclick="handleCommand('daraz seller center kholo')">🛍 Daraz</span>
       <span class="pill" onclick="handleCommand('read my messages')">⚡ SMS</span>
       <span class="pill" onclick="showMemories()">🧠 Yaadein</span>
     </div>
 
-    <div class="book-panel" id="bookPanel">
+    <!-- AI Pic Generator & Photo Editor Panel -->
+    <div class="sub-panel" id="studioPanel">
+      <div style="font-size:12px; color:#7dd3fc; font-weight:600;">🎨 Free AI Image Banayein Ya Gallery Photo Edit Karein:</div>
+      <div class="panel-row">
+        <input type="text" id="imgPromptInput" placeholder="Tasveer likhein (e.g. AKR Collection luxury khadar suit)..." />
+        <button class="pill mic-on" onclick="generateAIPic()">✨ AI Pic Banao</button>
+      </div>
+      <div class="panel-row">
+        <span style="font-size:11.5px; color:#94a3b8;">Ya Photo Upload Karein:</span>
+        <input type="file" accept="image/*" onchange="loadEditPhoto(event)" style="font-size:11px; color:#cbd5e1;" />
+      </div>
+      <canvas id="studioCanvas"></canvas>
+      <div class="panel-row" id="editToolsRow" style="display:none;">
+        <button class="pill" onclick="applyStudioFilter('bright')">☀️ Bright</button>
+        <button class="pill" onclick="applyStudioFilter('vivid')">🌈 HD Color</button>
+        <button class="pill" onclick="applyStudioFilter('bw')">🖤 B&W</button>
+        <button class="pill" onclick="addBrandStamp()">🏷 AKR Logo</button>
+        <button class="pill mic-on" onclick="downloadStudioPic()">⬇ Save Pic</button>
+      </div>
+    </div>
+
+    <!-- Book Reader Panel -->
+    <div class="sub-panel" id="bookPanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">📖 Kitab / Notes Paste Karein Ya File Chunein:</div>
       <input type="file" id="bookFile" accept=".txt,.md,.csv" onchange="loadBookFile(event)" style="font-size:11.5px; color:#94a3b8;" />
       <textarea id="bookText" placeholder="Yahan kisi bhi kitab ka safha, kahani, ya notes paste karein..."></textarea>
-      <div class="book-controls">
+      <div class="panel-row">
         <button class="pill mic-on" onclick="startBookReading()">▶ Parhna Shuru Karein</button>
         <button class="pill angry" onclick="stopBookReading()">⏹ Rokein</button>
       </div>
@@ -92,7 +117,7 @@
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Main tayyar hoon — ab meri awaaz, aankhein aur hont sab bilkul real hain!
+        Assalamualaikum Shahzada! Ab meri aankhein, hont, awaaz, aur AI Pic Studio sab bilkul tayyar hain!
       </div>
     </div>
 
@@ -103,10 +128,9 @@
   </div>
 
 <script>
-  // Purani repeat loop history ko ek baar clean karein
-  if (localStorage.getItem("stonic_v4_clean") !== "1") {
+  if (localStorage.getItem("stonic_v5_clean") !== "1") {
     localStorage.removeItem("stonic_chat_history");
-    localStorage.setItem("stonic_v4_clean", "1");
+    localStorage.setItem("stonic_v5_clean", "1");
   }
 
   window.autoMic = true;
@@ -122,7 +146,7 @@
   let readingBook = false;
 
   // ==========================================
-  // LIVE CLOSE-UP EYE BLINK & LIP-SYNC CANVAS
+  // EXACT CALIBRATED EYE BLINK & LIP-SYNC
   // ==========================================
   const canvas = document.getElementById("avatarCanvas");
   const ctx = canvas.getContext("2d");
@@ -158,9 +182,9 @@
     }
 
     const zoom = 1.48;
-    const breatheY = Math.sin(time / 650) * 1.8;
-    const talkNod = window.isSpeaking ? Math.sin(time / 130) * 2.5 : 0;
-    const headAngle = window.isSpeaking ? Math.sin(time / 240) * 0.016 : Math.sin(time / 1400) * 0.005;
+    const breatheY = Math.sin(time / 650) * 1.6;
+    const talkNod = window.isSpeaking ? Math.sin(time / 135) * 2.2 : 0;
+    const headAngle = window.isSpeaking ? Math.sin(time / 250) * 0.014 : Math.sin(time / 1400) * 0.004;
 
     const imgRatio = avatarImg.naturalWidth / avatarImg.naturalHeight;
     let drawH = ch * zoom;
@@ -175,16 +199,17 @@
 
     ctx.drawImage(avatarImg, drawX, drawY, drawW, drawH);
 
-    // Exact Calibrated Eye & Lip Coordinates for 1797749553069.jpg
-    const eyeY = drawY + drawH * 0.303;
+    // Screenshot 65656.png se calibrated exact coordinates:
+    // Eyes at 0.395, Lips at 0.515!
+    const eyeY = drawY + drawH * 0.395;
     const leftEyeX = drawX + drawW * 0.443;
     const rightEyeX = drawX + drawW * 0.557;
-    const eyeW = drawW * 0.044;
-    const eyeH = drawH * 0.019;
+    const eyeW = drawW * 0.043;
+    const eyeH = drawH * 0.018;
 
     const mouthX = drawX + drawW * 0.501;
-    const mouthY = drawY + drawH * 0.415;
-    const mouthW = drawW * 0.068;
+    const mouthY = drawY + drawH * 0.515;
+    const mouthW = drawW * 0.065;
 
     // Eyelids Blinking
     if (isBlinking) {
@@ -194,7 +219,7 @@
     }
 
     if (blinkAmount > 0.02) {
-      const lidH = eyeH * 1.55 * blinkAmount;
+      const lidH = eyeH * 1.5 * blinkAmount;
       const lGrad = ctx.createLinearGradient(0, eyeY - eyeH, 0, eyeY + lidH);
       lGrad.addColorStop(0, "#bd896e");
       lGrad.addColorStop(1, "#9a664c");
@@ -220,7 +245,7 @@
       ctx.stroke();
     }
 
-    // Lip-Sync Mouth Movement
+    // Lip-Sync Mouth Movement (Exact on her lips!)
     if (window.isSpeaking) {
       const syllable = Math.abs(Math.sin(time / 62) * 0.65 + Math.sin(time / 108) * 0.35);
       mouthOpen += (syllable - mouthOpen) * 0.5;
@@ -229,29 +254,29 @@
     }
 
     if (mouthOpen > 0.03) {
-      const openH = drawH * 0.026 * mouthOpen;
+      const openH = drawH * 0.024 * mouthOpen;
       const curMouthW = mouthW * (1 - mouthOpen * 0.12);
 
       ctx.fillStyle = "#360e15";
       ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.22, curMouthW * 0.8, openH, 0, 0, Math.PI * 2);
+      ctx.ellipse(mouthX, mouthY + openH * 0.22, curMouthW * 0.78, openH, 0, 0, Math.PI * 2);
       ctx.fill();
 
       if (mouthOpen > 0.38) {
         ctx.fillStyle = "rgba(248, 240, 238, 0.88)";
         ctx.beginPath();
-        ctx.ellipse(mouthX, mouthY - openH * 0.25, curMouthW * 0.55, openH * 0.28, 0, 0, Math.PI);
+        ctx.ellipse(mouthX, mouthY - openH * 0.25, curMouthW * 0.52, openH * 0.28, 0, 0, Math.PI);
         ctx.fill();
       }
 
       ctx.fillStyle = "#a33c48";
       ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.58, curMouthW * 0.5, openH * 0.36, 0, Math.PI, Math.PI * 2);
+      ctx.ellipse(mouthX, mouthY + openH * 0.58, curMouthW * 0.48, openH * 0.35, 0, Math.PI, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = "#b8636a";
       ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.95, curMouthW * 0.84, drawH * 0.0095, 0, 0, Math.PI);
+      ctx.ellipse(mouthX, mouthY + openH * 0.95, curMouthW * 0.82, drawH * 0.009, 0, 0, Math.PI);
       ctx.fill();
     }
 
@@ -261,14 +286,110 @@
   requestAnimationFrame(renderAvatarFrame);
 
   // ==========================================
-  // REAL NEURAL FEMALE VOICE ENGINE
+  // AI PIC GENERATOR & PHOTO EDITOR STUDIO
+  // ==========================================
+  const studioCanvas = document.getElementById("studioCanvas");
+  const sCtx = studioCanvas.getContext("2d");
+  let currentStudioImg = new Image();
+  currentStudioImg.crossOrigin = "anonymous";
+
+  function togglePanel(id) {
+    const el = document.getElementById(id);
+    const wasOpen = el.classList.contains("open");
+    document.querySelectorAll(".sub-panel").forEach(p => p.classList.remove("open"));
+    if (!wasOpen) el.classList.add("open");
+  }
+
+  function generateAIPic(customPrompt) {
+    const p = (customPrompt || document.getElementById("imgPromptInput").value || "").trim();
+    if (!p) {
+      document.getElementById("studioPanel").classList.add("open");
+      speak("Pehle likhein ya bolein ke kaisi tasveer banani hai Shahzada.", "love");
+      return;
+    }
+    document.getElementById("studioPanel").classList.add("open");
+    speak("Aapki AI tasveer bana rahi hoon Shahzada, bas 4 second rukein...", "love");
+    const url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p + ", photorealistic, 8k, studio lighting") + "?width=768&height=768&nologo=true&seed=" + Math.floor(Math.random() * 99999);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      currentStudioImg = img;
+      studioCanvas.width = img.width;
+      studioCanvas.height = img.height;
+      sCtx.filter = "none";
+      sCtx.drawImage(img, 0, 0);
+      studioCanvas.style.display = "block";
+      document.getElementById("editToolsRow").style.display = "flex";
+      speak("Yeh lein Shahzada, aapki tasveer tayyar hai! Neeche se edit ya save kar lein.", "love");
+    };
+    img.onerror = () => {
+      speak("Tasveer load hone mein waqt lag raha hai, ek baar phir Banao dabayein.", "sad");
+    };
+    img.src = url;
+  }
+
+  function loadEditPhoto(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        currentStudioImg = img;
+        studioCanvas.width = img.width;
+        studioCanvas.height = img.height;
+        sCtx.filter = "none";
+        sCtx.drawImage(img, 0, 0);
+        studioCanvas.style.display = "block";
+        document.getElementById("editToolsRow").style.display = "flex";
+        speak("Photo load ho gayi hai Shahzada! Ab filter ya AKR logo laga lein.", "love");
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function applyStudioFilter(type) {
+    if (!currentStudioImg.src) return;
+    sCtx.clearRect(0, 0, studioCanvas.width, studioCanvas.height);
+    if (type === "bright") sCtx.filter = "brightness(1.22) contrast(1.08)";
+    else if (type === "vivid") sCtx.filter = "saturate(1.45) contrast(1.15)";
+    else if (type === "bw") sCtx.filter = "grayscale(100%) contrast(1.2)";
+    sCtx.drawImage(currentStudioImg, 0, 0);
+    sCtx.filter = "none";
+    speak("Filter laga diya hai Shahzada!", "love");
+  }
+
+  function addBrandStamp() {
+    if (!currentStudioImg.src) return;
+    const w = studioCanvas.width;
+    const h = studioCanvas.height;
+    sCtx.fillStyle = "rgba(7, 13, 23, 0.72)";
+    sCtx.fillRect(0, h - Math.max(55, h * 0.1), w, Math.max(55, h * 0.1));
+    sCtx.fillStyle = "#38bdf8";
+    sCtx.font = "bold " + Math.floor(w * 0.042) + "px sans-serif";
+    sCtx.textAlign = "center";
+    sCtx.fillText("AKR COLLECTION — Premium Fashion For You", w / 2, h - Math.max(20, h * 0.035));
+    speak("AKR Collection ka brand tag laga diya hai!", "love");
+  }
+
+  function downloadStudioPic() {
+    if (!currentStudioImg.src) return;
+    const link = document.createElement("a");
+    link.download = "StonicAI_Edit_" + Date.now() + ".png";
+    link.href = studioCanvas.toDataURL("image/png");
+    link.click();
+    speak("Tasveer save ho gayi hai Shahzada!", "love");
+  }
+
+  // ==========================================
+  // REAL FEMALE VOICE ENGINE
   // ==========================================
   let selectedFemaleVoice = null;
   function loadBestFemaleVoice() {
     if (!("speechSynthesis" in window)) return;
     const voices = window.speechSynthesis.getVoices();
     if (!voices || voices.length === 0) return;
-    // Pehle Natural/Google Hindi/Indian English Female neural voice dhoondein jo Roman Urdu bilkul real bolti hai
     selectedFemaleVoice =
       voices.find(v => (v.lang.includes("hi-IN") || v.lang.includes("en-IN") || v.lang.includes("ur")) && /female|lekha|aditi|neerja|swara|heera|kalpana|google/i.test(v.name)) ||
       voices.find(v => v.lang.includes("hi-IN") || v.lang.includes("en-IN")) ||
@@ -379,7 +500,6 @@
 
     const cleanSpeech = text.replace(/[\u{1F600}-\u{1F6FF}]/gu, "").trim();
 
-    // Pehle Web Neural Female Voice try karein (jo natural female voice deti hai)
     if ("speechSynthesis" in window && window.speechSynthesis.getVoices().length > 0) {
       loadBestFemaleVoice();
       window.speechSynthesis.cancel();
@@ -411,7 +531,6 @@
       return;
     }
 
-    // Fallback: Android Native TTS
     if (window.AndroidInterface && window.AndroidInterface.speakReal) {
       window.AndroidInterface.speakReal(cleanSpeech);
       const waitMs = Math.min(Math.max(cleanSpeech.length * 82, 2200), 13000);
@@ -422,10 +541,6 @@
   }
 
   // Book Reader
-  function toggleBookPanel() {
-    document.getElementById("bookPanel").classList.toggle("open");
-  }
-
   function loadBookFile(e) {
     const file = e.target.files[0];
     if (!file) return;
@@ -524,7 +639,7 @@
     return false;
   }
 
-  // Sab se smart 70B Llama model pehle chunein taake kabhi loop/repeat na ho
+  // Working active Llama model (llama-3.3-70b-versatile removed!)
   async function getActiveGroqModel(cleanKey) {
     if (cachedGroqModel) return cachedGroqModel;
     try {
@@ -533,15 +648,15 @@
       });
       const mData = await mRes.json();
       const list = (mData?.data || []).map(m => m.id).filter(id =>
-        id.includes("llama") && !id.includes("guard") && !id.includes("vision")
+        id.includes("llama") && !id.includes("guard") && !id.includes("vision") && !id.includes("3.3-70b")
       );
-      const preferred = ["llama-3.3-70b-versatile", "llama3-70b-8192", "llama-3.1-8b-instant"];
+      const preferred = ["llama-3.1-8b-instant", "meta-llama/llama-4-scout-17b-16e-instruct", "llama3-8b-8192", "llama3-70b-8192"];
       for (const p of preferred) {
         if (list.includes(p)) { cachedGroqModel = p; return p; }
       }
       if (list.length > 0) { cachedGroqModel = list[0]; return list[0]; }
     } catch (e) {}
-    return "llama-3.3-70b-versatile";
+    return "llama-3.1-8b-instant";
   }
 
   async function askRealAI(userPrompt) {
@@ -556,8 +671,9 @@
     const sysPrompt =
       "Tum Stonic AI ho, Dr. Shahzada ki jeeti-jaagti insaani jazbaat wali female assistant. " +
       "Tumhare andar pyar, fikr, mazaaq, aur halka sa meetha ghussa sab hai. " +
-      "Agar user kisi ko call karne ka kahe, to jawab ke aakhir mein [[CALL:ContactName]] likho. " +
+      "Agar user kisi ko call karne ka kahe (jaise 'Zahid ko call karo' ya sirf contact ka naam le), to jawab ke aakhir mein [[CALL:ContactName]] likho. " +
       "Agar user koi app kholne ka kahe, to jawab ke aakhir mein [[APP:AppName]] likho. " +
+      "Agar user tasveer/pic banane ka kahe, to [[PIC:EnglishPrompt]] likho. " +
       "Agar user koi baat yaad rakhne ko kahe, to [[MEM:Fact]] likho. " +
       "Hamesha sirf Roman Urdu (English alphabets mein Urdu) mein 1-2 chhoti lines mein jawab do — kabhi Urdu script ya lafz repeat mat karo. " +
       memoryText +
@@ -597,12 +713,15 @@
         const appMatch = reply.match(/\[\[APP:([^\]]+)\]\]/i);
         if (appMatch && appMatch[1]) openMobileApp(appMatch[1].trim());
 
+        const picMatch = reply.match(/\[\[PIC:([^\]]+)\]\]/i);
+        if (picMatch && picMatch[1]) generateAIPic(picMatch[1].trim());
+
         const memMatch = reply.match(/\[\[MEM:([^\]]+)\]\]/i);
         if (memMatch && memMatch[1]) saveMemory(memMatch[1].trim());
 
         const cleanReply = reply
           .replace(/\[(LOVE|ANGRY|CARE)\]/gi, "")
-          .replace(/\[\[(CALL|APP|MEM):[^\]]+\]\]/gi, "")
+          .replace(/\[\[(CALL|APP|PIC|MEM):[^\]]+\]\]/gi, "")
           .replace(/\*/g, "")
           .trim();
 
@@ -625,6 +744,13 @@
     if (!cmd) return;
     document.getElementById("hubLabel").innerText = cmd.toUpperCase();
     const q = cmd.toLowerCase();
+
+    // AI Pic Generation voice command
+    if (q.includes("tasveer banao") || q.includes("pic banao") || q.includes("photo banao") || q.includes("image banao") || q.includes("تصویر بناؤ")) {
+      const promptOnly = cmd.replace(/tasveer banao|pic banao|photo banao|image banao|تصویر بناؤ|ki|ka|ek/gi, "").trim() || "AKR Collection luxury khadar suit";
+      generateAIPic(promptOnly);
+      return;
+    }
 
     if (q.includes("yaad rakh") || q.includes("یاد رکھ") || q.startsWith("remember ")) {
       const fact = cmd.replace(/yaad rakhna ke|yaad rakhna|yaad rakho|یاد رکھنا کہ|یاد رکھنا|یاد رکھو|remember that|remember/gi, "").trim();
