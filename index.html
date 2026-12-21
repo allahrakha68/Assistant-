@@ -80,7 +80,6 @@
       <span class="pill" onclick="showMemories()">🧠 Yaadein</span>
     </div>
 
-    <!-- LIVE CAMERA VISION & JAIZA PANEL -->
     <div class="sub-panel" id="visionPanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">👁 Live Camera Eye (Halaat Aur Sahi/Ghalat Kaam Ka Jaiza):</div>
       <video id="visionVideo" autoplay playsinline muted></video>
@@ -92,7 +91,6 @@
       </div>
     </div>
 
-    <!-- AI Pic Generator & Photo Editor Panel -->
     <div class="sub-panel" id="studioPanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">🎨 Free AI Image Banayein Ya Gallery Photo Edit Karein:</div>
       <div class="panel-row">
@@ -113,7 +111,6 @@
       </div>
     </div>
 
-    <!-- Book Reader Panel -->
     <div class="sub-panel" id="bookPanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">📖 Kitab / Notes Paste Karein Ya File Chunein:</div>
       <input type="file" id="bookFile" accept=".txt,.md,.csv" onchange="loadBookFile(event)" style="font-size:11.5px; color:#94a3b8;" />
@@ -130,7 +127,7 @@
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Main tayyar hoon — koi bhi baat poochein ya camera se jaiza lein!
+        Assalamualaikum Shahzada! Ab meri aankhein aur hont bilkul asli jagah par hain!
       </div>
     </div>
 
@@ -141,9 +138,9 @@
   </div>
 
 <script>
-  if (localStorage.getItem("stonic_v7_clean") !== "1") {
+  if (localStorage.getItem("stonic_v8_clean") !== "1") {
     localStorage.removeItem("stonic_chat_history");
-    localStorage.setItem("stonic_v7_clean", "1");
+    localStorage.setItem("stonic_v8_clean", "1");
   }
 
   window.autoMic = true;
@@ -293,7 +290,7 @@
   }
 
   // ==========================================
-  // EXACT CALIBRATED EYE BLINK & LIP-SYNC
+  // 100% REALISTIC EYE BLINK & LIP-SYNC
   // ==========================================
   const canvas = document.getElementById("avatarCanvas");
   const ctx = canvas.getContext("2d");
@@ -310,7 +307,7 @@
       isBlinking = true;
       blinkDir = 1;
     }
-  }, 2600);
+  }, 2700);
 
   function renderAvatarFrame(time) {
     const rect = canvas.parentElement.getBoundingClientRect();
@@ -329,9 +326,9 @@
     }
 
     const zoom = 1.48;
-    const breatheY = Math.sin(time / 650) * 1.6;
-    const talkNod = window.isSpeaking ? Math.sin(time / 135) * 2.2 : 0;
-    const headAngle = window.isSpeaking ? Math.sin(time / 250) * 0.014 : Math.sin(time / 1400) * 0.004;
+    const breatheY = Math.sin(time / 650) * 1.5;
+    const talkNod = window.isSpeaking ? Math.sin(time / 135) * 2.0 : 0;
+    const headAngle = window.isSpeaking ? Math.sin(time / 260) * 0.012 : Math.sin(time / 1400) * 0.004;
 
     const imgRatio = avatarImg.naturalWidth / avatarImg.naturalHeight;
     let drawH = ch * zoom;
@@ -346,80 +343,101 @@
 
     ctx.drawImage(avatarImg, drawX, drawY, drawW, drawH);
 
-    const eyeY = drawY + drawH * 0.395;
-    const leftEyeX = drawX + drawW * 0.443;
-    const rightEyeX = drawX + drawW * 0.557;
-    const eyeW = drawW * 0.043;
-    const eyeH = drawH * 0.018;
+    // Pixel-calibrated exact Eye & Lip coordinates from screenshot 65663.png:
+    // Eyes at Y = 0.362, Left X = 0.440, Right X = 0.562
+    // Lips at Y = 0.494, Center X = 0.502
+    const eyeY = drawY + drawH * 0.362;
+    const leftEyeX = drawX + drawW * 0.440;
+    const rightEyeX = drawX + drawW * 0.562;
+    const eyeW = drawW * 0.044;
+    const eyeH = drawH * 0.017;
 
-    const mouthX = drawX + drawW * 0.501;
-    const mouthY = drawY + drawH * 0.515;
-    const mouthW = drawW * 0.065;
+    const mouthX = drawX + drawW * 0.502;
+    const mouthY = drawY + drawH * 0.494;
+    const mouthW = drawW * 0.068;
 
+    // Smooth Natural Eyelid Blink
     if (isBlinking) {
-      blinkAmount += 0.25 * blinkDir;
+      blinkAmount += 0.24 * blinkDir;
       if (blinkAmount >= 1) { blinkAmount = 1; blinkDir = -1; }
       else if (blinkAmount <= 0) { blinkAmount = 0; isBlinking = false; }
     }
 
     if (blinkAmount > 0.02) {
-      const lidH = eyeH * 1.5 * blinkAmount;
+      const lidH = eyeH * 1.45 * blinkAmount;
       const lGrad = ctx.createLinearGradient(0, eyeY - eyeH, 0, eyeY + lidH);
-      lGrad.addColorStop(0, "#bd896e");
-      lGrad.addColorStop(1, "#9a664c");
+      lGrad.addColorStop(0, "#c8967b");
+      lGrad.addColorStop(1, "#a67157");
 
+      // Left Eyelid
       ctx.fillStyle = lGrad;
       ctx.beginPath();
-      ctx.ellipse(leftEyeX, eyeY - eyeH * 0.2 + lidH * 0.35, eyeW, lidH, 0, 0, Math.PI * 2);
+      ctx.ellipse(leftEyeX, eyeY - eyeH * 0.15 + lidH * 0.32, eyeW, lidH, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "rgba(30, 16, 12, " + (0.85 * blinkAmount) + ")";
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = "rgba(35, 18, 13, " + (0.85 * blinkAmount) + ")";
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(leftEyeX - eyeW * 0.92, eyeY + lidH * 0.38);
-      ctx.quadraticCurveTo(leftEyeX, eyeY + lidH * 0.72, leftEyeX + eyeW * 0.92, eyeY + lidH * 0.38);
+      ctx.moveTo(leftEyeX - eyeW * 0.9, eyeY + lidH * 0.35);
+      ctx.quadraticCurveTo(leftEyeX, eyeY + lidH * 0.68, leftEyeX + eyeW * 0.9, eyeY + lidH * 0.35);
       ctx.stroke();
 
+      // Right Eyelid
       ctx.fillStyle = lGrad;
       ctx.beginPath();
-      ctx.ellipse(rightEyeX, eyeY - eyeH * 0.2 + lidH * 0.35, eyeW, lidH, 0, 0, Math.PI * 2);
+      ctx.ellipse(rightEyeX, eyeY - eyeH * 0.15 + lidH * 0.32, eyeW, lidH, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(rightEyeX - eyeW * 0.92, eyeY + lidH * 0.38);
-      ctx.quadraticCurveTo(rightEyeX, eyeY + lidH * 0.72, rightEyeX + eyeW * 0.92, eyeY + lidH * 0.38);
+      ctx.moveTo(rightEyeX - eyeW * 0.9, eyeY + lidH * 0.35);
+      ctx.quadraticCurveTo(rightEyeX, eyeY + lidH * 0.68, rightEyeX + eyeW * 0.9, eyeY + lidH * 0.35);
       ctx.stroke();
     }
 
+    // Realistic Anatomical Lip-Sync (Upper Cupid's Bow + Inner Mouth + Lower Lip)
     if (window.isSpeaking) {
-      const syllable = Math.abs(Math.sin(time / 62) * 0.65 + Math.sin(time / 108) * 0.35);
-      mouthOpen += (syllable - mouthOpen) * 0.5;
+      const syllable = Math.abs(Math.sin(time / 64) * 0.65 + Math.sin(time / 112) * 0.35);
+      mouthOpen += (syllable - mouthOpen) * 0.48;
     } else {
       mouthOpen += (0 - mouthOpen) * 0.25;
     }
 
     if (mouthOpen > 0.03) {
-      const openH = drawH * 0.024 * mouthOpen;
-      const curMouthW = mouthW * (1 - mouthOpen * 0.12);
+      const openH = drawH * 0.021 * mouthOpen;
+      const curW = mouthW * (1 - mouthOpen * 0.1);
 
-      ctx.fillStyle = "#360e15";
+      // 1. Dark Inner Mouth Opening
+      ctx.fillStyle = "#3a1017";
       ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.22, curMouthW * 0.78, openH, 0, 0, Math.PI * 2);
+      ctx.moveTo(mouthX - curW * 0.85, mouthY);
+      ctx.quadraticCurveTo(mouthX, mouthY - openH * 0.42, mouthX + curW * 0.85, mouthY);
+      ctx.quadraticCurveTo(mouthX, mouthY + openH * 1.15, mouthX - curW * 0.85, mouthY);
+      ctx.closePath();
       ctx.fill();
 
-      if (mouthOpen > 0.38) {
-        ctx.fillStyle = "rgba(248, 240, 238, 0.88)";
+      // 2. Subtle Upper Teeth when open wide
+      if (mouthOpen > 0.42) {
+        ctx.fillStyle = "rgba(246, 238, 236, 0.85)";
         ctx.beginPath();
-        ctx.ellipse(mouthX, mouthY - openH * 0.25, curMouthW * 0.52, openH * 0.28, 0, 0, Math.PI);
+        ctx.ellipse(mouthX, mouthY - openH * 0.08, curW * 0.48, openH * 0.22, 0, 0, Math.PI);
         ctx.fill();
       }
 
-      ctx.fillStyle = "#a33c48";
+      // 3. Natural Soft Pink-Rose Upper Lip (Cupid's Bow)
+      ctx.fillStyle = "#b56268";
       ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.58, curMouthW * 0.48, openH * 0.35, 0, Math.PI, Math.PI * 2);
+      ctx.moveTo(mouthX - curW * 0.92, mouthY);
+      ctx.quadraticCurveTo(mouthX - curW * 0.35, mouthY - drawH * 0.009, mouthX, mouthY - drawH * 0.005);
+      ctx.quadraticCurveTo(mouthX + curW * 0.35, mouthY - drawH * 0.009, mouthX + curW * 0.92, mouthY);
+      ctx.quadraticCurveTo(mouthX, mouthY - openH * 0.32, mouthX - curW * 0.92, mouthY);
+      ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = "#b8636a";
+      // 4. Natural Soft Pink-Rose Lower Lip moving downward
+      ctx.fillStyle = "#c46f75";
       ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.95, curMouthW * 0.82, drawH * 0.009, 0, 0, Math.PI);
+      ctx.moveTo(mouthX - curW * 0.88, mouthY);
+      ctx.quadraticCurveTo(mouthX, mouthY + openH * 1.05, mouthX + curW * 0.88, mouthY);
+      ctx.quadraticCurveTo(mouthX, mouthY + openH * 1.05 + drawH * 0.011, mouthX - curW * 0.88, mouthY);
+      ctx.closePath();
       ctx.fill();
     }
 
@@ -781,7 +799,6 @@
     return false;
   }
 
-  // Account ke har active model ko khud try karega jab tak jawab na mile
   async function getCandidateModels(cleanKey) {
     const candidates = [];
     if (workingModelId) candidates.push(workingModelId);
