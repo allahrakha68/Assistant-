@@ -130,7 +130,7 @@
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Ab main aapke camera se sab kuch dekh kar halaat aur sahi-ghalat kaam ka jaiza bhi le sakti hoon!
+        Assalamualaikum Shahzada! Main tayyar hoon — koi bhi baat poochein ya camera se jaiza lein!
       </div>
     </div>
 
@@ -141,9 +141,9 @@
   </div>
 
 <script>
-  if (localStorage.getItem("stonic_v6_clean") !== "1") {
+  if (localStorage.getItem("stonic_v7_clean") !== "1") {
     localStorage.removeItem("stonic_chat_history");
-    localStorage.setItem("stonic_v6_clean", "1");
+    localStorage.setItem("stonic_v7_clean", "1");
   }
 
   window.autoMic = true;
@@ -153,7 +153,7 @@
   let apiKey = localStorage.getItem("stonic_gemini_key") || "";
   let userMemories = JSON.parse(localStorage.getItem("stonic_memories") || "[]");
   let chatHistory = JSON.parse(localStorage.getItem("stonic_chat_history") || "[]");
-  let cachedGroqModel = "";
+  let workingModelId = localStorage.getItem("stonic_working_model") || "";
   let bookChunks = [];
   let bookIndex = 0;
   let readingBook = false;
@@ -162,7 +162,7 @@
   // LIVE CAMERA VISION & JAIZA SYSTEM
   // ==========================================
   let visionStream = null;
-  let cameraFacing = "environment"; // back camera by default on phone, auto-fallback to webcam on laptop
+  let cameraFacing = "environment";
   let autoWatchTimer = null;
 
   async function openVisionCamera(autoScanAfter = false, customQuestion = "") {
@@ -186,14 +186,13 @@
         speak("Camera khul gaya hai Shahzada! Ab bolein 'kya nazar aa raha hai' ya 'jaiza lo'.", "love");
       }
     } catch (err) {
-      // Laptop ya single-camera device fallback
       try {
         visionStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
         video.srcObject = visionStream;
         await video.play();
         if (autoScanAfter) setTimeout(() => analyzeCameraNow(customQuestion), 1200);
       } catch (e2) {
-        speak("Camera ki permission nahi mili Shahzada. Browser ya App settings mein Camera allow karein.", "sad");
+        speak("Camera ki permission nahi mili Shahzada. App settings mein Camera allow karein.", "sad");
       }
     }
   }
@@ -228,10 +227,10 @@
     } else {
       btn.innerText = "⏱ Auto Watch: ON";
       btn.className = "pill mic-on";
-      speak("Auto Watch nigrani shuru kar di hai Shahzada! Har 18 second baad mahol ka jaiza loongi.", "love");
+      speak("Auto Watch nigrani shuru kar di hai Shahzada!", "love");
       autoWatchTimer = setInterval(() => {
         if (!window.isSpeaking && visionStream) {
-          analyzeCameraNow("Nigrani mode: Dekho is waqt kamre ya jagah mein kya tabdeeli hui hai aur koi ghalat ya khatarnak kaam to nahi ho raha? Mukhtasar 1-2 lines mein batao.");
+          analyzeCameraNow("Nigrani: Dekho is waqt kamre ya jagah mein kya tabdeeli hui hai aur koi ghalat ya khatarnak kaam to nahi ho raha? 1-2 lines mein batao.");
         }
       }, 18000);
     }
@@ -256,7 +255,7 @@
     const base64Img = snap.toDataURL("image/jpeg", 0.75);
 
     const cleanKey = apiKey.replace(/\s+/g, "");
-    const promptQ = questionText || "Is tasveer ko ghaur se dekho aur Roman Urdu mein 2-3 lines mein batao ke yahan kya ho raha hai, halaat kaise hain, aur kya sahi ya ghalat ho raha hai.";
+    const promptQ = questionText || "Is tasveer ko dekho aur Roman Urdu mein 2 lines mein batao ke yahan kya ho raha hai aur kya sahi ya ghalat hai.";
 
     try {
       const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -267,12 +266,12 @@
         },
         body: JSON.stringify({
           model: "meta-llama/llama-4-scout-17b-16e-instruct",
-          max_tokens: 220,
+          max_tokens: 150,
           messages: [
             {
               role: "user",
               content: [
-                { type: "text", text: "Tum Stonic AI ho, Dr. Shahzada ki intelligent assistant. Sirf Roman Urdu mein 2-3 chhoti lines mein jawab do. " + promptQ },
+                { type: "text", text: "Sirf Roman Urdu mein 2 chhoti lines mein jawab do. " + promptQ },
                 { type: "image_url", image_url: { url: base64Img } }
               ]
             }
@@ -289,7 +288,7 @@
         speak("Camera jaiza error: " + (data?.error?.message || "Dobara koshish karein"), "sad");
       }
     } catch (e) {
-      speak("Internet slow hone ki wajah se camera image nahi ja saki Shahzada.", "sad");
+      speak("Internet slow hai Shahzada.", "sad");
     }
   }
 
@@ -553,7 +552,8 @@
     const k = prompt("Apni Groq API Key yahan paste karein (gsk_...):", apiKey);
     if (k !== null && k.trim()) {
       apiKey = k.replace(/\s+/g, "");
-      cachedGroqModel = "";
+      workingModelId = "";
+      localStorage.removeItem("stonic_working_model");
       localStorage.setItem("stonic_gemini_key", apiKey);
       speak("API Key save ho gayi hai meri jaan! Ab main bilkul tayyar hoon.", "love");
     }
@@ -781,23 +781,36 @@
     return false;
   }
 
-  async function getActiveGroqModel(cleanKey) {
-    if (cachedGroqModel) return cachedGroqModel;
+  // Account ke har active model ko khud try karega jab tak jawab na mile
+  async function getCandidateModels(cleanKey) {
+    const candidates = [];
+    if (workingModelId) candidates.push(workingModelId);
     try {
       const mRes = await fetch("https://api.groq.com/openai/v1/models", {
         headers: { "Authorization": "Bearer " + cleanKey }
       });
       const mData = await mRes.json();
-      const list = (mData?.data || []).map(m => m.id).filter(id =>
-        id.includes("llama") && !id.includes("guard") && !id.includes("vision") && !id.includes("3.3-70b")
-      );
-      const preferred = ["llama-3.1-8b-instant", "meta-llama/llama-4-scout-17b-16e-instruct", "llama3-8b-8192", "llama3-70b-8192"];
-      for (const p of preferred) {
-        if (list.includes(p)) { cachedGroqModel = p; return p; }
+      const apiList = (mData?.data || [])
+        .map(m => m.id)
+        .filter(id => !/whisper|guard|tts|embed|orpheus|playai/i.test(id));
+      for (const id of apiList) {
+        if (!candidates.includes(id)) candidates.push(id);
       }
-      if (list.length > 0) { cachedGroqModel = list[0]; return list[0]; }
     } catch (e) {}
-    return "llama-3.1-8b-instant";
+
+    const fallbacks = [
+      "meta-llama/llama-4-scout-17b-16e-instruct",
+      "meta-llama/llama-4-maverick-17b-128e-instruct",
+      "openai/gpt-oss-20b",
+      "openai/gpt-oss-120b",
+      "qwen/qwen3-32b",
+      "gemma2-9b-it",
+      "mixtral-8x7b-32768"
+    ];
+    for (const f of fallbacks) {
+      if (!candidates.includes(f)) candidates.push(f);
+    }
+    return candidates;
   }
 
   async function askRealAI(userPrompt) {
@@ -808,7 +821,7 @@
     const cleanKey = apiKey.replace(/\s+/g, "");
     document.getElementById("responseBox").innerText = "Soch rahi hoon...";
 
-    const memoryText = userMemories.length > 0 ? ("Yaadein: " + userMemories.slice(-5).join("; ") + ". ") : "";
+    const memoryText = userMemories.length > 0 ? ("Yaadein: " + userMemories.slice(-4).join("; ") + ". ") : "";
     const sysPrompt =
       "Tum Stonic AI ho, Dr. Shahzada ki jeeti-jaagti insaani jazbaat wali female assistant. " +
       "Tumhare andar pyar, fikr, mazaaq, aur halka sa meetha ghussa sab hai. " +
@@ -822,66 +835,76 @@
       "Shuru mein [LOVE], [ANGRY], ya [CARE] tag lagao.";
 
     try {
-      const activeModel = await getActiveGroqModel(cleanKey);
+      const modelsToTry = await getCandidateModels(cleanKey);
       chatHistory.push({ role: "user", content: userPrompt });
       if (chatHistory.length > 4) chatHistory = chatHistory.slice(-4);
-      localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
 
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + cleanKey
-        },
-        body: JSON.stringify({
-          model: activeModel,
-          max_tokens: 180,
-          temperature: 0.7,
-          frequency_penalty: 0.9,
-          presence_penalty: 0.6,
-          messages: [{ role: "system", content: sysPrompt }, ...chatHistory]
-        })
-      });
-      const data = await res.json();
-      let reply = data?.choices?.[0]?.message?.content;
-      if (reply) {
-        let detectedMood = "love";
-        if (reply.includes("[ANGRY]")) detectedMood = "angry";
-        else if (reply.includes("[CARE]")) detectedMood = "sad";
+      let lastErr = "Koi active model nahi mila";
 
-        const camMatch = reply.match(/\[\[CAM:([^\]]+)\]\]/i);
-        if (camMatch) {
-          openVisionCamera(true, camMatch[1].trim());
+      for (const modelId of modelsToTry) {
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + cleanKey
+          },
+          body: JSON.stringify({
+            model: modelId,
+            max_tokens: 130,
+            temperature: 0.7,
+            messages: [{ role: "system", content: sysPrompt }, ...chatHistory]
+          })
+        });
+        const data = await res.json();
+        const reply = data?.choices?.[0]?.message?.content;
+
+        if (reply) {
+          workingModelId = modelId;
+          localStorage.setItem("stonic_working_model", modelId);
+
+          let detectedMood = "love";
+          if (reply.includes("[ANGRY]")) detectedMood = "angry";
+          else if (reply.includes("[CARE]")) detectedMood = "sad";
+
+          const camMatch = reply.match(/\[\[CAM:([^\]]+)\]\]/i);
+          if (camMatch) {
+            openVisionCamera(true, camMatch[1].trim());
+            return;
+          }
+
+          const callMatch = reply.match(/\[\[CALL:([^\]]+)\]\]/i);
+          if (callMatch && callMatch[1]) triggerPhoneCall(callMatch[1].trim());
+
+          const appMatch = reply.match(/\[\[APP:([^\]]+)\]\]/i);
+          if (appMatch && appMatch[1]) openMobileApp(appMatch[1].trim());
+
+          const picMatch = reply.match(/\[\[PIC:([^\]]+)\]\]/i);
+          if (picMatch && picMatch[1]) generateAIPic(picMatch[1].trim());
+
+          const memMatch = reply.match(/\[\[MEM:([^\]]+)\]\]/i);
+          if (memMatch && memMatch[1]) saveMemory(memMatch[1].trim());
+
+          const cleanReply = reply
+            .replace(/<think>[\s\S]*?<\/think>/gi, "")
+            .replace(/\[(LOVE|ANGRY|CARE)\]/gi, "")
+            .replace(/\[\[(CALL|APP|PIC|MEM|CAM):[^\]]+\]\]/gi, "")
+            .replace(/\*/g, "")
+            .trim();
+
+          chatHistory.push({ role: "assistant", content: cleanReply });
+          localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
+          speak(cleanReply, detectedMood);
           return;
+        } else {
+          lastErr = data?.error?.message || lastErr;
         }
-
-        const callMatch = reply.match(/\[\[CALL:([^\]]+)\]\]/i);
-        if (callMatch && callMatch[1]) triggerPhoneCall(callMatch[1].trim());
-
-        const appMatch = reply.match(/\[\[APP:([^\]]+)\]\]/i);
-        if (appMatch && appMatch[1]) openMobileApp(appMatch[1].trim());
-
-        const picMatch = reply.match(/\[\[PIC:([^\]]+)\]\]/i);
-        if (picMatch && picMatch[1]) generateAIPic(picMatch[1].trim());
-
-        const memMatch = reply.match(/\[\[MEM:([^\]]+)\]\]/i);
-        if (memMatch && memMatch[1]) saveMemory(memMatch[1].trim());
-
-        const cleanReply = reply
-          .replace(/\[(LOVE|ANGRY|CARE)\]/gi, "")
-          .replace(/\[\[(CALL|APP|PIC|MEM|CAM):[^\]]+\]\]/gi, "")
-          .replace(/\*/g, "")
-          .trim();
-
-        chatHistory.push({ role: "assistant", content: cleanReply });
-        localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
-        speak(cleanReply, detectedMood);
-        return;
       }
-      cachedGroqModel = "";
+
+      workingModelId = "";
+      localStorage.removeItem("stonic_working_model");
       localStorage.removeItem("stonic_chat_history");
       chatHistory = [];
-      speak("Error: " + (data?.error?.message || "Dobara bolein"), "sad");
+      speak("Error: " + lastErr, "sad");
     } catch (e) {
       speak("Internet slow hai Shahzada, dobara bolein.", "sad");
     }
@@ -893,7 +916,6 @@
     document.getElementById("hubLabel").innerText = cmd.toUpperCase();
     const q = cmd.toLowerCase();
 
-    // Camera Vision Jaiza Voice Commands
     if (
       q.includes("camery se dekho") || q.includes("camera se dekho") || q.includes("jaiza lo") ||
       q.includes("halaat dekho") || q.includes("kya ho raha hai dekho") || q.includes("کیمرے سے دیکھو") || q.includes("جائزہ لو")
