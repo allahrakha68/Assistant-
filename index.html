@@ -73,13 +73,30 @@
 
   <div class="card">
     <div class="tabs">
-      <span class="pill active" onclick="openVisionCamera()">👁 Camera Jaiza</span>
+      <span class="pill active" id="ayoumeTabBtn" onclick="togglePanel('ayoumePanel')">🎙 Ayoume Auto</span>
+      <span class="pill" onclick="openVisionCamera()">👁 Camera Jaiza</span>
       <span class="pill" onclick="togglePanel('studioPanel')">🎨 AI Pic & Edit</span>
       <span class="pill" onclick="togglePanel('bookPanel')">📖 Book Suno</span>
       <span class="pill" onclick="handleCommand('daraz seller center kholo')">🛍 Daraz</span>
       <span class="pill" onclick="showMemories()">🧠 Yaadein</span>
     </div>
 
+    <!-- AYOUME AUTO REPLY PANEL (OFFLINE / AWAY MODE) -->
+    <div class="sub-panel" id="ayoumePanel">
+      <div style="font-size:12px; color:#6ee7b7; font-weight:700;">🎙 Ayoume App Auto-Reply (Jab Shahzada Off Hon):</div>
+      <div style="font-size:11.5px; color:#cbd5e1; line-height:1.4;">
+        Is mode ko ON karne par <b>Ayoume</b> app khul jayegi. Jab bhi koi <b>"Shahzada"</b> ka naam le kar kuch poochega ya poochega <b>"Aap kaun ho?"</b>, to main khud jawab doongi: <i>"Main Shahzada ki personal assistant hoon..."</i>
+      </div>
+      <div class="panel-row">
+        <button class="pill mic-on" id="ayoumeStartBtn" onclick="startAyoumeAutoMode()">▶ Ayoume Kholo & Auto ON</button>
+        <button class="pill angry" onclick="stopAyoumeAutoMode()">⏹ Auto OFF</button>
+      </div>
+      <div id="ayoumeLog" style="font-size:11px; color:#7dd3fc; background:#070d17; padding:6px 8px; border-radius:8px; border:1px solid #1e2d45;">
+        Status: Abhi Normal Mode chal raha hai.
+      </div>
+    </div>
+
+    <!-- LIVE CAMERA VISION & JAIZA PANEL -->
     <div class="sub-panel" id="visionPanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">👁 Live Camera Eye (Halaat Aur Sahi/Ghalat Kaam Ka Jaiza):</div>
       <video id="visionVideo" autoplay playsinline muted></video>
@@ -91,6 +108,7 @@
       </div>
     </div>
 
+    <!-- AI Pic Generator & Photo Editor Panel -->
     <div class="sub-panel" id="studioPanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">🎨 Free AI Image Banayein Ya Gallery Photo Edit Karein:</div>
       <div class="panel-row">
@@ -111,6 +129,7 @@
       </div>
     </div>
 
+    <!-- Book Reader Panel -->
     <div class="sub-panel" id="bookPanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">📖 Kitab / Notes Paste Karein Ya File Chunein:</div>
       <input type="file" id="bookFile" accept=".txt,.md,.csv" onchange="loadBookFile(event)" style="font-size:11.5px; color:#94a3b8;" />
@@ -122,12 +141,12 @@
     </div>
 
     <div class="hub-screen">
-      <div class="hub-label" id="hubLabel">STONIC AI v9</div>
+      <div class="hub-label" id="hubLabel">STONIC AI v10</div>
       <svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none">
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Ab baatein aur Camera Jaiza dono 100% chalenge!
+        Assalamualaikum Shahzada! Ayoume Auto tab add kar diya hai — jab aap off hon to main Ayoume khol kar aapke naam par sab ko jawab doongi!
       </div>
     </div>
 
@@ -138,14 +157,15 @@
   </div>
 
 <script>
-  if (localStorage.getItem("stonic_v9_clean") !== "1") {
+  if (localStorage.getItem("stonic_v10_clean") !== "1") {
     localStorage.removeItem("stonic_chat_history");
     localStorage.removeItem("stonic_working_model");
-    localStorage.setItem("stonic_v9_clean", "1");
+    localStorage.setItem("stonic_v10_clean", "1");
   }
 
   window.autoMic = true;
   window.isSpeaking = false;
+  let ayoumeAutoActive = false;
   let lastSpeakEndTime = 0;
   let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
   let apiKey = localStorage.getItem("stonic_gemini_key") || "";
@@ -157,7 +177,71 @@
   let readingBook = false;
 
   // ==========================================
-  // LIVE CAMERA VISION & JAIZA (GROQ + FREE VISION FALLBACK)
+  // AYOUME AUTO-REPLY MODE (WHEN SHAHZADA IS OFF)
+  // ==========================================
+  function startAyoumeAutoMode() {
+    ayoumeAutoActive = true;
+    window.autoMic = true;
+    document.getElementById("ayoumeTabBtn").className = "pill mic-on";
+    document.getElementById("ayoumeTabBtn").innerText = "🟢 Ayoume Auto ON";
+    document.getElementById("ayoumeLog").innerText = "Status: ACTIVE — Ayoume khul rahi hai. Koi bhi 'Shahzada' ka naam lega to jawab milega.";
+    speak("Ayoume Auto Mode on kar diya hai Shahzada. Aap befikar rahein, koi aapka naam le kar poochega to main bata doongi ke main Shahzada ki personal assistant hoon.", "love", () => {
+      openMobileApp("ayoume");
+      setTimeout(window.startNativeMic, 1500);
+    });
+  }
+
+  function stopAyoumeAutoMode() {
+    ayoumeAutoActive = false;
+    document.getElementById("ayoumeTabBtn").className = "pill active";
+    document.getElementById("ayoumeTabBtn").innerText = "🎙 Ayoume Auto";
+    document.getElementById("ayoumeLog").innerText = "Status: OFF — Normal Mode wapas aa gaya hai.";
+    speak("Ayoume Auto Mode band kar diya hai Shahzada.", "love");
+  }
+
+  async function handleAyoumeVisitorSpeech(transcript) {
+    const q = transcript.toLowerCase();
+    document.getElementById("ayoumeLog").innerText = "Suna: " + transcript;
+
+    // Band karne ka command
+    if (q.includes("ayoume auto off") || q.includes("ayoume auto band") || q.includes("auto mode band")) {
+      stopAyoumeAutoMode();
+      return;
+    }
+
+    const calledShahzada =
+      q.includes("shahzada") || q.includes("shahzade") || q.includes("شہزادہ") || q.includes("شہزادے") || q.includes("doctor") || q.includes("ڈاکٹر");
+    const askedIdentity =
+      q.includes("ap kon") || q.includes("aap kon") || q.includes("aap kaun") || q.includes("ap kaun") ||
+      q.includes("kon ho") || q.includes("kaun ho") || q.includes("who are you") ||
+      q.includes("آپ کون") || q.includes("کون ہو") || q.includes("کون ہیں");
+
+    // Agar na Shahzada ka naam liya aur na pehchan poochi, to khamosh raho aur sunte raho
+    if (!calledShahzada && !askedIdentity) {
+      if (window.autoMic) setTimeout(window.startNativeMic, 900);
+      return;
+    }
+
+    // Agar direct poochein "Aap kaun ho?"
+    if (askedIdentity) {
+      const idReply = "Main Shahzada ki personal assistant hoon. Shahzada is waqt off hain, aap mujhe bata dein unhein kya paigham dena hai?";
+      document.getElementById("ayoumeLog").innerText = "Jawab diya: " + idReply;
+      speak(idReply, "love");
+      return;
+    }
+
+    // Agar Shahzada ka naam le kar kuch aur poochein to AI se unka sawal samajh kar jawab dein
+    saveMemory("Ayoume par kisi ne poocha: " + transcript);
+    const visitorPrompt =
+      "Is waqt Dr. Shahzada off hain aur tum unki jagah Ayoume app par unki personal assistant ban kar baat kar rahi ho. " +
+      "Visitor ne Shahzada ka naam le kar yeh kaha hai: '" + transcript + "'. " +
+      "Tumhein mukhtasar 1-2 lines mein Roman Urdu mein unke sawal ka seedha jawab dena hai, aur zaroor batana hai ke main Shahzada ki personal assistant hoon aur woh abhi maujood nahi hain.";
+
+    askRealAI(visitorPrompt, true);
+  }
+
+  // ==========================================
+  // LIVE CAMERA VISION & JAIZA
   // ==========================================
   let visionStream = null;
   let cameraFacing = "environment";
@@ -262,7 +346,6 @@
       ]
     };
 
-    // 1. Pehle Groq ke active vision models check karein
     if (apiKey) {
       const cleanKey = apiKey.replace(/\s+/g, "");
       let visionModels = ["meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct", "llama-3.2-90b-vision-preview", "llama-3.2-11b-vision-preview"];
@@ -294,7 +377,6 @@
       }
     }
 
-    // 2. Agar Groq account mein vision off ho to 100% Free OpenAI-compatible Vision endpoint
     try {
       const freeRes = await fetch("https://text.pollinations.ai/openai", {
         method: "POST",
@@ -315,7 +397,7 @@
   }
 
   // ==========================================
-  // EXACT CALIBRATED NATURAL EYE & LIP ANIMATION
+  // NATURAL EYE & LIP ANIMATION
   // ==========================================
   const canvas = document.getElementById("avatarCanvas");
   const ctx = canvas.getContext("2d");
@@ -368,9 +450,6 @@
 
     ctx.drawImage(avatarImg, drawX, drawY, drawW, drawH);
 
-    // Exact coordinates verified from screenshot 65665.png:
-    // Eyes: Y = 0.356, Left X = 0.438, Right X = 0.562
-    // Lips: Y = 0.482, Center X = 0.502
     const eyeY = drawY + drawH * 0.356;
     const leftEyeX = drawX + drawW * 0.438;
     const rightEyeX = drawX + drawW * 0.562;
@@ -421,18 +500,15 @@
       mouthOpen += (0 - mouthOpen) * 0.25;
     }
 
-    // Subtle, natural lip parting directly on her actual mouth line (0.482)
     if (mouthOpen > 0.04) {
       const openH = drawH * 0.015 * mouthOpen;
       const curW = mouthW * (1 - mouthOpen * 0.08);
 
-      // Soft inner mouth shadow
       ctx.fillStyle = "rgba(62, 22, 28, 0.88)";
       ctx.beginPath();
       ctx.ellipse(mouthX, mouthY + openH * 0.18, curW * 0.72, openH * 0.85, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Subtle teeth highlight
       if (mouthOpen > 0.45) {
         ctx.fillStyle = "rgba(248, 240, 238, 0.72)";
         ctx.beginPath();
@@ -440,7 +516,6 @@
         ctx.fill();
       }
 
-      // Soft natural lip-tone lower lip contour matching her real lip shade
       ctx.fillStyle = "rgba(186, 114, 116, 0.82)";
       ctx.beginPath();
       ctx.ellipse(mouthX, mouthY + openH * 0.85, curW * 0.75, drawH * 0.007, 0, 0, Math.PI);
@@ -605,7 +680,12 @@
     const cleanT = (transcript || "").trim();
     if (cleanT.length < 2) return;
     document.getElementById("statusText").innerText = "Sun rahi hoon: " + cleanT;
-    handleCommand(cleanT);
+
+    if (ayoumeAutoActive) {
+      handleAyoumeVisitorSpeech(cleanT);
+    } else {
+      handleCommand(cleanT);
+    }
   };
 
   window.startNativeMic = function() {
@@ -645,11 +725,11 @@
     window.isSpeaking = false;
     lastSpeakEndTime = Date.now();
     document.getElementById("avatarContainer").classList.remove("speaking-active");
-    document.getElementById("statusText").innerText = window.autoMic ? "Mic Ready - Boliye Shahzada..." : "Mic Paused";
+    document.getElementById("statusText").innerText = window.autoMic ? "Mic Ready - Sun rahi hoon..." : "Mic Paused";
     if (onDoneCallback) {
       onDoneCallback();
     } else if (window.autoMic) {
-      setTimeout(window.startNativeMic, 1300);
+      setTimeout(window.startNativeMic, 1200);
     }
   }
 
@@ -752,11 +832,12 @@
     speak("Kitab parhna rok diya hai.", "love");
   }
 
-  // Mobile Apps
+  // Mobile Apps (Including Ayoume App)
   function openMobileApp(appNameRaw) {
     const name = (appNameRaw || "").toLowerCase().trim();
     if (!name) return false;
     const appMap = [
+      { keys: ["ayoume", "ayou me", "آئی او ایم", "ایومی", "ایو می"], pkg: "", url: "", label: "Ayoume", searchByLabel: "ayoume" },
       { keys: ["whatsapp", "واٹس ایپ"], pkg: "com.whatsapp", url: "https://wa.me/", label: "WhatsApp" },
       { keys: ["tiktok", "ٹک ٹاک"], pkg: "com.zhiliaoapp.musically", url: "https://www.tiktok.com/", label: "TikTok" },
       { keys: ["facebook", "فیس بک"], pkg: "com.facebook.katana", url: "https://m.facebook.com/", label: "Facebook" },
@@ -777,7 +858,9 @@
 
     for (const app of appMap) {
       if (app.keys.some(k => name.includes(k))) {
-        if (window.AndroidInterface && window.AndroidInterface.openApp) {
+        if (app.searchByLabel && window.AndroidInterface && window.AndroidInterface.openAppByName) {
+          window.AndroidInterface.openAppByName(app.searchByLabel);
+        } else if (app.pkg && window.AndroidInterface && window.AndroidInterface.openApp) {
           window.AndroidInterface.openApp(app.pkg);
         } else if (window.AndroidInterface && window.AndroidInterface.openUrl && app.url) {
           window.AndroidInterface.openUrl(app.url);
@@ -823,28 +906,29 @@
     return candidates;
   }
 
-  function processAIReplyText(reply) {
+  function processAIReplyText(reply, isVisitorMode = false) {
     let detectedMood = "love";
     if (reply.includes("[ANGRY]")) detectedMood = "angry";
     else if (reply.includes("[CARE]")) detectedMood = "sad";
 
-    const camMatch = reply.match(/\[\[CAM:([^\]]+)\]\]/i);
-    if (camMatch) {
-      openVisionCamera(true, camMatch[1].trim());
-      return;
+    if (!isVisitorMode) {
+      const camMatch = reply.match(/\[\[CAM:([^\]]+)\]\]/i);
+      if (camMatch) {
+        openVisionCamera(true, camMatch[1].trim());
+        return;
+      }
+      const callMatch = reply.match(/\[\[CALL:([^\]]+)\]\]/i);
+      if (callMatch && callMatch[1]) triggerPhoneCall(callMatch[1].trim());
+
+      const appMatch = reply.match(/\[\[APP:([^\]]+)\]\]/i);
+      if (appMatch && appMatch[1]) openMobileApp(appMatch[1].trim());
+
+      const picMatch = reply.match(/\[\[PIC:([^\]]+)\]\]/i);
+      if (picMatch && picMatch[1]) generateAIPic(picMatch[1].trim());
+
+      const memMatch = reply.match(/\[\[MEM:([^\]]+)\]\]/i);
+      if (memMatch && memMatch[1]) saveMemory(memMatch[1].trim());
     }
-
-    const callMatch = reply.match(/\[\[CALL:([^\]]+)\]\]/i);
-    if (callMatch && callMatch[1]) triggerPhoneCall(callMatch[1].trim());
-
-    const appMatch = reply.match(/\[\[APP:([^\]]+)\]\]/i);
-    if (appMatch && appMatch[1]) openMobileApp(appMatch[1].trim());
-
-    const picMatch = reply.match(/\[\[PIC:([^\]]+)\]\]/i);
-    if (picMatch && picMatch[1]) generateAIPic(picMatch[1].trim());
-
-    const memMatch = reply.match(/\[\[MEM:([^\]]+)\]\]/i);
-    if (memMatch && memMatch[1]) saveMemory(memMatch[1].trim());
 
     const cleanReply = reply
       .replace(/<think>[\s\S]*?<\/think>/gi, "")
@@ -853,31 +937,40 @@
       .replace(/\*/g, "")
       .trim();
 
-    chatHistory.push({ role: "assistant", content: cleanReply });
-    localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
+    if (isVisitorMode) {
+      document.getElementById("ayoumeLog").innerText = "Jawab diya: " + cleanReply;
+    } else {
+      chatHistory.push({ role: "assistant", content: cleanReply });
+      localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
+    }
     speak(cleanReply, detectedMood);
   }
 
-  async function askRealAI(userPrompt) {
+  async function askRealAI(userPrompt, isVisitorMode = false) {
     document.getElementById("responseBox").innerText = "Soch rahi hoon...";
 
     const memoryText = userMemories.length > 0 ? ("Yaadein: " + userMemories.slice(-4).join("; ") + ". ") : "";
-    const sysPrompt =
-      "Tum Stonic AI ho, Dr. Shahzada ki jeeti-jaagti insaani jazbaat wali female assistant. " +
-      "Tumhare andar pyar, fikr, mazaaq, aur halka sa meetha ghussa sab hai. " +
-      "Agar user kisi ko call karne ka kahe, to jawab ke aakhir mein [[CALL:ContactName]] likho. " +
-      "Agar user koi app kholne ka kahe, to jawab ke aakhir mein [[APP:AppName]] likho. " +
-      "Agar user tasveer/pic banane ka kahe, to [[PIC:EnglishPrompt]] likho. " +
-      "Agar user camera se dekhne ya halaat ka jaiza lene ka kahe, to [[CAM:Question]] likho. " +
-      "Agar user koi baat yaad rakhne ko kahe, to [[MEM:Fact]] likho. " +
-      "Hamesha sirf Roman Urdu (English alphabets mein Urdu) mein 1-2 chhoti lines mein jawab do — kabhi Urdu script ya lafz repeat mat karo. " +
-      memoryText +
-      "Shuru mein [LOVE], [ANGRY], ya [CARE] tag lagao.";
+    const sysPrompt = isVisitorMode
+      ? "Tum Stonic AI ho, Dr. Shahzada ki personal assistant. Shahzada abhi off hain. Sirf Roman Urdu mein 1-2 chhoti lines mein visitor ko jawab do aur batao ke tum Shahzada ki personal assistant ho."
+      : "Tum Stonic AI ho, Dr. Shahzada ki jeeti-jaagti insaani jazbaat wali female assistant. " +
+        "Tumhare andar pyar, fikr, mazaaq, aur halka sa meetha ghussa sab hai. " +
+        "Agar user kisi ko call karne ka kahe, to jawab ke aakhir mein [[CALL:ContactName]] likho. " +
+        "Agar user koi app kholne ka kahe, to jawab ke aakhir mein [[APP:AppName]] likho. " +
+        "Agar user tasveer/pic banane ka kahe, to [[PIC:EnglishPrompt]] likho. " +
+        "Agar user camera se dekhne ya halaat ka jaiza lene ka kahe, to [[CAM:Question]] likho. " +
+        "Agar user koi baat yaad rakhne ko kahe, to [[MEM:Fact]] likho. " +
+        "Hamesha sirf Roman Urdu (English alphabets mein Urdu) mein 1-2 chhoti lines mein jawab do — kabhi Urdu script ya lafz repeat mat karo. " +
+        memoryText +
+        "Shuru mein [LOVE], [ANGRY], ya [CARE] tag lagao.";
 
-    chatHistory.push({ role: "user", content: userPrompt });
-    if (chatHistory.length > 4) chatHistory = chatHistory.slice(-4);
+    const msgList = isVisitorMode
+      ? [{ role: "user", content: userPrompt }]
+      : (() => {
+          chatHistory.push({ role: "user", content: userPrompt });
+          if (chatHistory.length > 4) chatHistory = chatHistory.slice(-4);
+          return chatHistory;
+        })();
 
-    // 1. Pehle Groq ke har enabled model ko try karein
     if (apiKey) {
       const cleanKey = apiKey.replace(/\s+/g, "");
       try {
@@ -890,7 +983,7 @@
               model: modelId,
               max_tokens: 130,
               temperature: 0.7,
-              messages: [{ role: "system", content: sysPrompt }, ...chatHistory]
+              messages: [{ role: "system", content: sysPrompt }, ...msgList]
             })
           });
           const data = await res.json();
@@ -898,27 +991,26 @@
           if (reply) {
             workingModelId = modelId;
             localStorage.setItem("stonic_working_model", modelId);
-            processAIReplyText(reply);
+            processAIReplyText(reply, isVisitorMode);
             return;
           }
         }
       } catch (e) {}
     }
 
-    // 2. Agar Groq account par saare models off hon to 100% Free AI engine khud chal jayega
     try {
       const freeRes = await fetch("https://text.pollinations.ai/openai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           model: "openai",
-          messages: [{ role: "system", content: sysPrompt }, ...chatHistory]
+          messages: [{ role: "system", content: sysPrompt }, ...msgList]
         })
       });
       const freeData = await freeRes.json();
       const freeReply = freeData?.choices?.[0]?.message?.content;
       if (freeReply) {
-        processAIReplyText(freeReply);
+        processAIReplyText(freeReply, isVisitorMode);
         return;
       }
     } catch (e) {}
@@ -931,6 +1023,15 @@
     if (!cmd) return;
     document.getElementById("hubLabel").innerText = cmd.toUpperCase();
     const q = cmd.toLowerCase();
+
+    // Ayoume Auto Mode Voice Triggers
+    if (
+      q.includes("ayoume auto") || q.includes("ayoume mode") || q.includes("main off hu") || q.includes("main off hoon") ||
+      q.includes("آئی او ایم") || q.includes("میں آف ہوں")
+    ) {
+      startAyoumeAutoMode();
+      return;
+    }
 
     if (
       q.includes("camery se dekho") || q.includes("camera se dekho") || q.includes("jaiza lo") ||
@@ -1013,7 +1114,7 @@
       }
     }
 
-    askRealAI(cmd);
+    askRealAI(cmd, false);
   }
 
   function submitInput() {
@@ -1021,7 +1122,11 @@
     const val = input.value.trim();
     if (!val) return;
     input.value = "";
-    handleCommand(val);
+    if (ayoumeAutoActive) {
+      handleAyoumeVisitorSpeech(val);
+    } else {
+      handleCommand(val);
+    }
   }
 
   function toggleMic() {
