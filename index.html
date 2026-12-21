@@ -16,7 +16,7 @@
     .pill.active { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #7dd3fc; }
     .pill.angry { background: rgba(245, 158, 11, 0.18); border-color: #f59e0b; color: #fcd34d; }
 
-    .avatar-wrap { position: relative; height: 235px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #060d18 85%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .avatar-wrap { position: relative; height: 255px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #060d18 85%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     #avatarCanvas { width: 100%; height: 100%; display: block; }
     .mood-badge { position: absolute; top: 8px; right: 8px; background: rgba(7, 13, 23, 0.85); border: 1px solid #243652; border-radius: 12px; padding: 3px 9px; font-size: 11px; color: #fda4af; z-index: 5; }
     .mouth-wave { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 4px; background: rgba(7, 13, 23, 0.85); padding: 4px 12px; border-radius: 20px; border: 1px solid #38bdf8; z-index: 5; }
@@ -31,17 +31,17 @@
     .mic-btn { width: 32px; height: 32px; border-radius: 50%; border: none; background: #38bdf8; color: #04101d; font-weight: bold; cursor: pointer; font-size: 15px; }
     .status-text { font-size: 12.5px; color: #cbd5e1; }
     .tabs { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
-    .hub-screen { background: #070e1a; border: 1px solid #1a2940; border-radius: 12px; padding: 10px; min-height: 125px; display: flex; flex-direction: column; justify-content: space-between; }
+    .hub-screen { background: #070e1a; border: 1px solid #1a2940; border-radius: 12px; padding: 10px; min-height: 120px; display: flex; flex-direction: column; justify-content: space-between; }
     .hub-label { font-size: 11px; letter-spacing: 0.8px; color: #38bdf8; margin-bottom: 4px; }
-    .wave { width: 100%; height: 32px; margin: 2px 0; }
-    .response-box { background: #0d1829; border: 1px solid #223552; border-radius: 10px; padding: 9px 11px; font-size: 13px; line-height: 1.45; color: #f1f5f9; max-height: 140px; overflow-y: auto; }
+    .wave { width: 100%; height: 28px; margin: 2px 0; }
+    .response-box { background: #0d1829; border: 1px solid #223552; border-radius: 10px; padding: 9px 11px; font-size: 13px; line-height: 1.45; color: #f1f5f9; max-height: 135px; overflow-y: auto; }
     .input-row { display: flex; gap: 7px; margin-top: 9px; }
     .input-row input { flex: 1; background: #09111e; border: 1px solid #223552; border-radius: 10px; padding: 10px 11px; color: #f8fafc; font-size: 13.5px; outline: none; }
     .input-row button { background: #38bdf8; color: #04101d; border: none; border-radius: 10px; padding: 0 16px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
 
     .book-panel { display: none; flex-direction: column; gap: 8px; margin-top: 8px; background: #09111e; border: 1px solid #223552; border-radius: 12px; padding: 10px; }
     .book-panel.open { display: flex; }
-    .book-panel textarea { width: 100%; height: 95px; background: #070d17; border: 1px solid #1e2d45; border-radius: 8px; padding: 8px; color: #f1f5f9; font-size: 12.5px; resize: none; }
+    .book-panel textarea { width: 100%; height: 90px; background: #070d17; border: 1px solid #1e2d45; border-radius: 8px; padding: 8px; color: #f1f5f9; font-size: 12.5px; resize: none; }
     .book-controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   </style>
 </head>
@@ -62,7 +62,7 @@
       </div>
     </div>
     <div class="status-bar">
-      <button class="mic-btn" onclick="startNativeMic()">🎙</button>
+      <button class="mic-btn" onclick="manualMicTrigger()">🎙</button>
       <span class="status-text" id="statusText">Mic Ready - Boliye Shahzada...</span>
     </div>
   </div>
@@ -91,7 +91,7 @@
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Main har waqt aapke saath hoon — call karni ho, koi app kholni ho, kitab sunni ho, ya dil ki baat karni ho, bas bolein!
+        Assalamualaikum Shahzada! Main tayyar hoon — call karni ho, koi app kholni ho, kitab sunni ho, ya dil ki baat karni ho, bas bolein!
       </div>
     </div>
 
@@ -104,6 +104,7 @@
 <script>
   window.autoMic = true;
   window.isSpeaking = false;
+  let lastSpeakEndTime = 0;
   let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
   let apiKey = localStorage.getItem("stonic_gemini_key") || "";
   let userMemories = JSON.parse(localStorage.getItem("stonic_memories") || "[]");
@@ -114,26 +115,24 @@
   let readingBook = false;
 
   // ==========================================
-  // LIVE EYE-BLINK & LIP-SYNC FACE ANIMATION
+  // LIVE CLOSE-UP EYE BLINK & LIP-SYNC CANVAS
   // ==========================================
   const canvas = document.getElementById("avatarCanvas");
   const ctx = canvas.getContext("2d");
   const avatarImg = new Image();
   avatarImg.src = "./1797749553069.jpg";
 
-  let blinkAmount = 0; // 0 = aankhein khuli, 1 = band
+  let blinkAmount = 0;
   let isBlinking = false;
   let blinkDir = 1;
-  let mouthOpen = 0;   // 0 = band, 1 = poora khula
-  let headAngle = 0;
+  let mouthOpen = 0;
 
-  // Har 2.8 se 4.2 second mein asli palak jhapkana
   setInterval(() => {
     if (!isBlinking) {
       isBlinking = true;
       blinkDir = 1;
     }
-  }, 3100);
+  }, 2700);
 
   function renderAvatarFrame(time) {
     const rect = canvas.parentElement.getBoundingClientRect();
@@ -151,45 +150,40 @@
       return;
     }
 
-    // Natural breathing + talking head motion
-    const breatheY = Math.sin(time / 700) * 1.6;
-    const talkNod = window.isSpeaking ? Math.sin(time / 140) * 2.2 : 0;
-    headAngle = window.isSpeaking ? Math.sin(time / 260) * 0.015 : Math.sin(time / 1400) * 0.005;
+    // Zoom in slightly on upper body/face so eyes & lips are clearly visible
+    const zoom = 1.38;
+    const breatheY = Math.sin(time / 650) * 1.8;
+    const talkNod = window.isSpeaking ? Math.sin(time / 130) * 2.5 : 0;
+    const headAngle = window.isSpeaking ? Math.sin(time / 240) * 0.016 : Math.sin(time / 1400) * 0.005;
 
-    // Aspect-fit drawing (object-fit: contain, top-aligned)
     const imgRatio = avatarImg.naturalWidth / avatarImg.naturalHeight;
-    let drawH = ch;
+    let drawH = ch * zoom;
     let drawW = drawH * imgRatio;
-    if (drawW > cw) {
-      drawW = cw;
-      drawH = drawW / imgRatio;
-    }
     const drawX = (cw - drawW) / 2;
-    const drawY = breatheY + talkNod;
+    const drawY = -ch * 0.07 + breatheY + talkNod;
 
     ctx.save();
     ctx.translate(cw / 2, ch / 2);
     ctx.rotate(headAngle);
     ctx.translate(-cw / 2, -ch / 2);
 
-    // 1. Base Portrait Image
+    // 1. Base Portrait
     ctx.drawImage(avatarImg, drawX, drawY, drawW, drawH);
 
-    // Face coordinates calibrated for 1797749553069.jpg
-    const faceCenterX = drawX + drawW * 0.502;
-    const eyeY = drawY + drawH * 0.302;
+    // Exact Calibrated Eye & Lip Coordinates for 1797749553069.jpg
+    const eyeY = drawY + drawH * 0.303;
     const leftEyeX = drawX + drawW * 0.443;
-    const rightEyeX = drawX + drawW * 0.558;
-    const eyeW = drawW * 0.044;
-    const eyeH = drawH * 0.018;
+    const rightEyeX = drawX + drawW * 0.557;
+    const eyeW = drawW * 0.043;
+    const eyeH = drawH * 0.019;
 
-    const mouthX = drawX + drawW * 0.502;
-    const mouthY = drawY + drawH * 0.412;
-    const mouthW = drawW * 0.068;
+    const mouthX = drawX + drawW * 0.501;
+    const mouthY = drawY + drawH * 0.415;
+    const mouthW = drawW * 0.066;
 
-    // 2. Eye Blink Animation (Eyelids closing & opening)
+    // 2. Eyelids Blinking
     if (isBlinking) {
-      blinkAmount += 0.24 * blinkDir;
+      blinkAmount += 0.25 * blinkDir;
       if (blinkAmount >= 1) {
         blinkAmount = 1;
         blinkDir = -1;
@@ -200,73 +194,70 @@
     }
 
     if (blinkAmount > 0.02) {
-      const lidH = eyeH * 1.45 * blinkAmount;
-      // Left Eyelid
+      const lidH = eyeH * 1.55 * blinkAmount;
       const lGrad = ctx.createLinearGradient(0, eyeY - eyeH, 0, eyeY + lidH);
-      lGrad.addColorStop(0, "#b9866b");
-      lGrad.addColorStop(1, "#9c6a50");
+      lGrad.addColorStop(0, "#bd896e");
+      lGrad.addColorStop(1, "#9a664c");
+
+      // Left Eye
       ctx.fillStyle = lGrad;
       ctx.beginPath();
-      ctx.ellipse(leftEyeX, eyeY - eyeH * 0.25 + lidH * 0.35, eyeW, lidH, 0, 0, Math.PI * 2);
+      ctx.ellipse(leftEyeX, eyeY - eyeH * 0.2 + lidH * 0.35, eyeW, lidH, 0, 0, Math.PI * 2);
       ctx.fill();
-
-      // Eyelash crease line
-      ctx.strokeStyle = "rgba(35, 20, 15, " + (0.75 * blinkAmount) + ")";
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "rgba(30, 16, 12, " + (0.85 * blinkAmount) + ")";
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(leftEyeX - eyeW * 0.9, eyeY + lidH * 0.35);
-      ctx.quadraticCurveTo(leftEyeX, eyeY + lidH * 0.65, leftEyeX + eyeW * 0.9, eyeY + lidH * 0.35);
+      ctx.moveTo(leftEyeX - eyeW * 0.92, eyeY + lidH * 0.38);
+      ctx.quadraticCurveTo(leftEyeX, eyeY + lidH * 0.72, leftEyeX + eyeW * 0.92, eyeY + lidH * 0.38);
       ctx.stroke();
 
-      // Right Eyelid
+      // Right Eye
       ctx.fillStyle = lGrad;
       ctx.beginPath();
-      ctx.ellipse(rightEyeX, eyeY - eyeH * 0.25 + lidH * 0.35, eyeW, lidH, 0, 0, Math.PI * 2);
+      ctx.ellipse(rightEyeX, eyeY - eyeH * 0.2 + lidH * 0.35, eyeW, lidH, 0, 0, Math.PI * 2);
       ctx.fill();
-
       ctx.beginPath();
-      ctx.moveTo(rightEyeX - eyeW * 0.9, eyeY + lidH * 0.35);
-      ctx.quadraticCurveTo(rightEyeX, eyeY + lidH * 0.65, rightEyeX + eyeW * 0.9, eyeY + lidH * 0.35);
+      ctx.moveTo(rightEyeX - eyeW * 0.92, eyeY + lidH * 0.38);
+      ctx.quadraticCurveTo(rightEyeX, eyeY + lidH * 0.72, rightEyeX + eyeW * 0.92, eyeY + lidH * 0.38);
       ctx.stroke();
     }
 
-    // 3. Real Lip-Sync Animation When Speaking
+    // 3. Lip-Sync Mouth Movement
     if (window.isSpeaking) {
-      // Multi-frequency syllable wave taake asli bolne jaisa lage
-      const syllable = Math.abs(Math.sin(time / 68) * 0.65 + Math.sin(time / 115) * 0.35);
-      mouthOpen += (syllable - mouthOpen) * 0.45;
+      const syllable = Math.abs(Math.sin(time / 62) * 0.65 + Math.sin(time / 108) * 0.35);
+      mouthOpen += (syllable - mouthOpen) * 0.5;
     } else {
       mouthOpen += (0 - mouthOpen) * 0.25;
     }
 
-    if (mouthOpen > 0.04) {
-      const openH = drawH * 0.022 * mouthOpen;
-      const curMouthW = mouthW * (1 - mouthOpen * 0.14);
+    if (mouthOpen > 0.03) {
+      const openH = drawH * 0.025 * mouthOpen;
+      const curMouthW = mouthW * (1 - mouthOpen * 0.12);
 
-      // Inner dark mouth cavity
-      ctx.fillStyle = "#3a1118";
+      // Mouth opening
+      ctx.fillStyle = "#360e15";
       ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.2, curMouthW * 0.78, openH, 0, 0, Math.PI * 2);
+      ctx.ellipse(mouthX, mouthY + openH * 0.22, curMouthW * 0.8, openH, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Subtle upper teeth highlight when mouth opens wider
-      if (mouthOpen > 0.42) {
-        ctx.fillStyle = "rgba(245, 238, 235, 0.85)";
+      // Upper teeth
+      if (mouthOpen > 0.38) {
+        ctx.fillStyle = "rgba(248, 240, 238, 0.88)";
         ctx.beginPath();
-        ctx.ellipse(mouthX, mouthY - openH * 0.28, curMouthW * 0.52, openH * 0.28, 0, 0, Math.PI);
+        ctx.ellipse(mouthX, mouthY - openH * 0.25, curMouthW * 0.55, openH * 0.28, 0, 0, Math.PI);
         ctx.fill();
       }
 
-      // Soft tongue shade at bottom
-      ctx.fillStyle = "#9e3b46";
+      // Tongue
+      ctx.fillStyle = "#a33c48";
       ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.55, curMouthW * 0.48, openH * 0.35, 0, Math.PI, Math.PI * 2);
+      ctx.ellipse(mouthX, mouthY + openH * 0.58, curMouthW * 0.5, openH * 0.36, 0, Math.PI, Math.PI * 2);
       ctx.fill();
 
-      // Natural lower lip moving down with speech
-      ctx.fillStyle = "#b5656c";
+      // Lower lip
+      ctx.fillStyle = "#b8636a";
       ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY + openH * 0.92, curMouthW * 0.82, drawH * 0.0085, 0, 0, Math.PI);
+      ctx.ellipse(mouthX, mouthY + openH * 0.95, curMouthW * 0.84, drawH * 0.0095, 0, 0, Math.PI);
       ctx.fill();
     }
 
@@ -298,7 +289,7 @@
     if (!fact || fact.length < 3) return;
     if (!userMemories.includes(fact)) {
       userMemories.push(fact);
-      if (userMemories.length > 25) userMemories.shift();
+      if (userMemories.length > 20) userMemories.shift();
       localStorage.setItem("stonic_memories", JSON.stringify(userMemories));
     }
   }
@@ -312,17 +303,29 @@
   }
 
   window.onNativeSpeech = function(transcript) {
-    if (window.isSpeaking && !readingBook) return;
-    document.getElementById("statusText").innerText = "Sun rahi hoon: " + transcript;
-    handleCommand(transcript);
+    // Apni hi awaaz sunne se bachane ke liye cooldown check
+    if (window.isSpeaking || (Date.now() - lastSpeakEndTime < 900)) return;
+    const cleanT = (transcript || "").trim();
+    if (cleanT.length < 2) return;
+    document.getElementById("statusText").innerText = "Sun rahi hoon: " + cleanT;
+    handleCommand(cleanT);
   };
 
   window.startNativeMic = function() {
-    if (!window.autoMic || (window.isSpeaking && !readingBook)) return;
+    if (!window.autoMic || window.isSpeaking || (Date.now() - lastSpeakEndTime < 900)) return;
     if (window.AndroidInterface && window.AndroidInterface.startMic) {
       window.AndroidInterface.startMic();
     }
   };
+
+  function manualMicTrigger() {
+    window.isSpeaking = false;
+    lastSpeakEndTime = 0;
+    document.getElementById("statusText").innerText = "Sun rahi hoon...";
+    if (window.AndroidInterface && window.AndroidInterface.startMic) {
+      window.AndroidInterface.startMic();
+    }
+  }
 
   function setMoodUI(mood) {
     const badge = document.getElementById("moodBadge");
@@ -356,24 +359,25 @@
 
     if (window.AndroidInterface && window.AndroidInterface.speakReal) {
       window.AndroidInterface.speakReal(cleanSpeech);
-      const waitMs = Math.min(Math.max(cleanSpeech.length * 80, 2000), 14000);
+      const waitMs = Math.min(Math.max(cleanSpeech.length * 85, 2200), 13000);
       setTimeout(() => {
         window.isSpeaking = false;
+        lastSpeakEndTime = Date.now();
         document.getElementById("avatarContainer").classList.remove("speaking-active");
         document.getElementById("statusText").innerText = window.autoMic ? "Mic Ready - Boliye Shahzada..." : "Mic Paused";
         if (onDoneCallback) {
           onDoneCallback();
         } else if (window.autoMic) {
-          setTimeout(window.startNativeMic, 500);
+          setTimeout(window.startNativeMic, 1200);
         }
       }, waitMs);
     } else {
-      // Browser test mode mein bhi 2.5 sec lip-sync dikhaye
       setTimeout(() => {
         window.isSpeaking = false;
+        lastSpeakEndTime = Date.now();
         document.getElementById("avatarContainer").classList.remove("speaking-active");
         if (onDoneCallback) onDoneCallback();
-      }, 2500);
+      }, 2800);
     }
   }
 
@@ -415,7 +419,7 @@
     const line = bookChunks[bookIndex++];
     document.getElementById("hubLabel").innerText = "BOOK READING (" + bookIndex + "/" + bookChunks.length + ")";
     speak(line, "love", () => {
-      if (readingBook) setTimeout(readNextBookChunk, 400);
+      if (readingBook) setTimeout(readNextBookChunk, 450);
     });
   }
 
@@ -453,4 +457,225 @@
       if (app.keys.some(k => name.includes(k))) {
         if (window.AndroidInterface && window.AndroidInterface.openApp) {
           window.AndroidInterface.openApp(app.pkg);
-        } else if (window.AndroidInterface && window.AndroidInterface.openUrl
+        } else if (window.AndroidInterface && window.AndroidInterface.openUrl && app.url) {
+          window.AndroidInterface.openUrl(app.url);
+        } else if (app.url) {
+          window.open(app.url, "_blank");
+        }
+        return app.label;
+      }
+    }
+
+    if (window.AndroidInterface && window.AndroidInterface.openAppByName) {
+      window.AndroidInterface.openAppByName(name);
+      return appNameRaw;
+    }
+    return false;
+  }
+
+  function triggerPhoneCall(targetName) {
+    const cleanTarget = (targetName || "").trim();
+    if (!cleanTarget) return false;
+    if (window.AndroidInterface && window.AndroidInterface.makeCall) {
+      window.AndroidInterface.makeCall(cleanTarget);
+      return true;
+    }
+    return false;
+  }
+
+  // Sirf high-limit Llama models select karein (Qwen ka 1000-token error khatam)
+  async function getActiveGroqModel(cleanKey) {
+    if (cachedGroqModel) return cachedGroqModel;
+    try {
+      const mRes = await fetch("https://api.groq.com/openai/v1/models", {
+        headers: { "Authorization": "Bearer " + cleanKey }
+      });
+      const mData = await mRes.json();
+      const list = (mData?.data || []).map(m => m.id).filter(id =>
+        id.includes("llama") && !id.includes("guard") && !id.includes("vision")
+      );
+      const preferred = ["llama-3.1-8b-instant", "llama-3.3-70b-versatile", "llama3-8b-8192", "llama3-70b-8192"];
+      for (const p of preferred) {
+        if (list.includes(p)) { cachedGroqModel = p; return p; }
+      }
+      if (list.length > 0) { cachedGroqModel = list[0]; return list[0]; }
+    } catch (e) {}
+    return "llama-3.1-8b-instant";
+  }
+
+  async function askRealAI(userPrompt) {
+    if (!apiKey) {
+      speak("Pehle upar '🔑 Key' button daba kar apni Groq key lagayein Shahzada.", "love");
+      return;
+    }
+    const cleanKey = apiKey.replace(/\s+/g, "");
+    document.getElementById("responseBox").innerText = "Soch rahi hoon...";
+
+    const memoryText = userMemories.length > 0 ? ("Yaadein: " + userMemories.slice(-6).join("; ") + ". ") : "";
+    const sysPrompt =
+      "Tum Stonic AI ho, Dr. Shahzada ki jeeti-jaagti insaani jazbaat wali female assistant. " +
+      "Tumhare andar pyar, fikr, mazaaq, aur halka sa meetha ghussa sab hai. " +
+      "Agar user kisi ko call karne ka kahe (jaise 'Zahid ko call karo' ya 'number save hai Zahid ke naam se'), to jawab ke aakhir mein [[CALL:ContactName]] likho. " +
+      "Agar user koi app kholne ka kahe (jaise 'WhatsApp kholo', 'TikTok chalao'), to jawab ke aakhir mein [[APP:AppName]] likho. " +
+      "Agar user koi baat yaad rakhne ko kahe, to [[MEM:Fact]] likho. " +
+      "Hamesha Roman Urdu mein 1-2 chhoti lines mein jawab do. " +
+      memoryText +
+      "Shuru mein [LOVE], [ANGRY], ya [CARE] tag lagao.";
+
+    try {
+      const activeModel = await getActiveGroqModel(cleanKey);
+      chatHistory.push({ role: "user", content: userPrompt });
+      if (chatHistory.length > 6) chatHistory = chatHistory.slice(-6);
+      localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
+
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + cleanKey
+        },
+        body: JSON.stringify({
+          model: activeModel,
+          max_tokens: 220,
+          messages: [{ role: "system", content: sysPrompt }, ...chatHistory]
+        })
+      });
+      const data = await res.json();
+      let reply = data?.choices?.[0]?.message?.content;
+      if (reply) {
+        let detectedMood = "love";
+        if (reply.includes("[ANGRY]")) detectedMood = "angry";
+        else if (reply.includes("[CARE]")) detectedMood = "sad";
+
+        const callMatch = reply.match(/\[\[CALL:([^\]]+)\]\]/i);
+        if (callMatch && callMatch[1]) triggerPhoneCall(callMatch[1].trim());
+
+        const appMatch = reply.match(/\[\[APP:([^\]]+)\]\]/i);
+        if (appMatch && appMatch[1]) openMobileApp(appMatch[1].trim());
+
+        const memMatch = reply.match(/\[\[MEM:([^\]]+)\]\]/i);
+        if (memMatch && memMatch[1]) saveMemory(memMatch[1].trim());
+
+        const cleanReply = reply
+          .replace(/\[(LOVE|ANGRY|CARE)\]/gi, "")
+          .replace(/\[\[(CALL|APP|MEM):[^\]]+\]\]/gi, "")
+          .replace(/\*/g, "")
+          .trim();
+
+        chatHistory.push({ role: "assistant", content: cleanReply });
+        localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
+        speak(cleanReply, detectedMood);
+        return;
+      }
+      cachedGroqModel = "";
+      speak("Error: " + (data?.error?.message || "Dobara bolein"), "sad");
+    } catch (e) {
+      speak("Internet slow hai Shahzada, dobara bolein.", "sad");
+    }
+  }
+
+  function handleCommand(rawCmd) {
+    const cmd = (rawCmd || "").replace(/[\[\]]/g, "").trim();
+    if (!cmd) return;
+    document.getElementById("hubLabel").innerText = cmd.toUpperCase();
+    const q = cmd.toLowerCase();
+
+    if (q.includes("yaad rakh") || q.includes("یاد رکھ") || q.startsWith("remember ")) {
+      const fact = cmd.replace(/yaad rakhna ke|yaad rakhna|yaad rakho|یاد رکھنا کہ|یاد رکھنا|یاد رکھو|remember that|remember/gi, "").trim();
+      if (fact) {
+        saveMemory(fact);
+        speak("Hamesha ke liye yaad rakh liya hai Shahzada: " + fact, "love");
+        return;
+      }
+    }
+
+    if (q.includes("kitab roko") || q.includes("book roko") || q.includes("parhna roko") || q.includes("stop reading") || q.includes("کتاب روکو")) {
+      stopBookReading();
+      return;
+    }
+    if (q.includes("kitab parho") || q.includes("book parho") || q.includes("kitab sunao") || q.includes("read book") || q.includes("کتاب پڑھو")) {
+      startBookReading();
+      return;
+    }
+
+    if (
+      q.startsWith("call ") || q.includes("ko call") || q.includes("call lagao") || q.includes("call milao") ||
+      q.includes("phone karo") || q.includes("phone milao") || q.includes("کال") || q.includes("فون") ||
+      q.includes("نمبر سیو") || q.includes("ke naam se") || q.includes("کے نام سے")
+    ) {
+      const target = cmd
+        .replace(/^call\s+/i, "")
+        .replace(/میرے پاس|نمبر سیو ہے|کے نام سے|کو کال کرو|کو کال ملاؤ|کو کال|کال کرو|فون کرو|فون ملاؤ/gi, "")
+        .replace(/\b(mere paas|number save hai|ke naam se|ko call karo|ko call milao|ko call|call lagao|call milao|phone karo|phone milao|call)\b/gi, "")
+        .trim();
+      if (target && triggerPhoneCall(target)) {
+        speak("Ji Shahzada, " + target + " ko call mila rahi hoon.", "love");
+        return;
+      }
+    }
+
+    if (q.includes("read my message") || q.includes("read sms") || q.includes("sms parho") || q.includes("message parho") || q.includes("میسج پڑھو")) {
+      if (window.AndroidInterface && window.AndroidInterface.getLatestSms) {
+        const sms = JSON.parse(window.AndroidInterface.getLatestSms() || "{}");
+        if (sms.body) {
+          lastSmsSender = sms.number || sms.sender || "";
+          localStorage.setItem("stonic_last_sender", lastSmsSender);
+          speak((sms.sender || "Unknown") + " ka message hai: " + sms.body, "love");
+          return;
+        }
+      }
+      speak("Inbox mein koi naya SMS nahi mila Shahzada.", "love");
+      return;
+    }
+    if (q.startsWith("reply ") || q.startsWith("jawab ") || q.startsWith("send sms ")) {
+      const msg = cmd.replace(/^(reply|jawab|send sms)\s+/i, "").trim();
+      if (lastSmsSender && window.AndroidInterface && window.AndroidInterface.sendSms) {
+        window.AndroidInterface.sendSms(lastSmsSender, msg);
+        speak(lastSmsSender + " ko SMS bhej diya hai: " + msg, "love");
+      } else {
+        speak("Pehle koi message parhein taake number mil sake.", "sad");
+      }
+      return;
+    }
+
+    if (q.includes("kholo") || q.includes("open ") || q.includes("chalo") || q.includes("chalao") || q.includes("کھولو") || q.includes("چلاؤ")) {
+      const cleanedApp = cmd.replace(/kholo|open|chalo|chalao|app|کھولو|چلاؤ/gi, "").trim();
+      const opened = openMobileApp(cleanedApp);
+      if (opened) {
+        speak("Ji Shahzada, " + opened + " khol rahi hoon.", "love");
+        return;
+      }
+    }
+
+    askRealAI(cmd);
+  }
+
+  function submitInput() {
+    const input = document.getElementById("cmdInput");
+    const val = input.value.trim();
+    if (!val) return;
+    input.value = "";
+    handleCommand(val);
+  }
+
+  function toggleMic() {
+    window.autoMic = !window.autoMic;
+    const btn = document.getElementById("micToggle");
+    if (window.autoMic) {
+      btn.className = "pill mic-on";
+      btn.innerText = "● Auto Mic ON";
+      window.startNativeMic();
+    } else {
+      btn.className = "pill";
+      btn.innerText = "○ Auto Mic OFF";
+      document.getElementById("statusText").innerText = "Mic Paused";
+      if (window.AndroidInterface && window.AndroidInterface.stopMic) window.AndroidInterface.stopMic();
+    }
+  }
+
+  window.onload = () => {
+    if (window.autoMic) setTimeout(window.startNativeMic, 1000);
+  };
+</script>
+</body>
+</html>
