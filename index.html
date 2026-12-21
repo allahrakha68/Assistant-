@@ -81,7 +81,7 @@
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Upar "🔑 API Key" dabayein aur apni key paste karein.
+        Assalamualaikum Shahzada! Main tayyar hoon, koi bhi baat poochein.
       </div>
     </div>
 
@@ -96,12 +96,14 @@
   window.isSpeaking = false;
   let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
   let apiKey = localStorage.getItem("stonic_gemini_key") || "";
+  let cachedGroqModel = "";
   let chatHistory = [];
 
   function setApiKey() {
-    const k = prompt("Apni API Key yahan paste karein (gsk_... ya AQ...):", apiKey);
+    const k = prompt("Apni API Key yahan paste karein (gsk_...):", apiKey);
     if (k !== null && k.trim()) {
       apiKey = k.replace(/\s+/g, "");
+      cachedGroqModel = "";
       localStorage.setItem("stonic_gemini_key", apiKey);
       speak("API Key save ho gayi hai Shahzada! Ab aap koi bhi sawal pooch sakte hain.");
     }
@@ -162,6 +164,31 @@
     speak(replyText);
   }
 
+  async function getActiveGroqModel(cleanKey) {
+    if (cachedGroqModel) return cachedGroqModel;
+    try {
+      const mRes = await fetch("https://api.groq.com/openai/v1/models", {
+        headers: { "Authorization": "Bearer " + cleanKey }
+      });
+      const mData = await mRes.json();
+      const list = (mData?.data || []).map(m => m.id).filter(id =>
+        !id.includes("whisper") && !id.includes("guard") && !id.includes("tts") && !id.includes("embed")
+      );
+      const preferred = ["llama-3.1-8b-instant", "llama3-70b-8192", "llama3-8b-8192", "gemma2-9b-it", "mixtral-8x7b-32768"];
+      for (const p of preferred) {
+        if (list.includes(p)) {
+          cachedGroqModel = p;
+          return p;
+        }
+      }
+      if (list.length > 0) {
+        cachedGroqModel = list[0];
+        return list[0];
+      }
+    } catch (e) {}
+    return "llama-3.1-8b-instant";
+  }
+
   async function askRealAI(userPrompt) {
     if (!apiKey) {
       speak("Pehle upar '🔑 API Key' button daba kar apni key lagayein.");
@@ -172,51 +199,31 @@
     const sysPrompt = "Tum Stonic AI ho, Dr. Shahzada ki personal female AI assistant. Hamesha Roman Urdu mein mukhtasar (2-3 lines), smart, aur bilkul seedha jawab do. Kabhi faltu mein call ya SMS ka zikr mat karo jab tak poocha na jaye.";
 
     try {
-      // Agar Groq key (gsk_...) hai to seedha free Groq server chalayein
-      if (cleanKey.startsWith("gsk_")) {
-        chatHistory.push({ role: "user", content: userPrompt });
-        if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
+      const activeModel = await getActiveGroqModel(cleanKey);
+      chatHistory.push({ role: "user", content: userPrompt });
+      if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
 
-        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + cleanKey
-          },
-          body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
-            messages: [{ role: "system", content: sysPrompt }, ...chatHistory]
-          })
-        });
-        const data = await res.json();
-        const reply = data?.choices?.[0]?.message?.content;
-        if (reply) {
-          const cleanReply = reply.replace(/\*/g, "").trim();
-          chatHistory.push({ role: "assistant", content: cleanReply });
-          speak(cleanReply);
-          return;
-        }
-        speak("Error: " + (data?.error?.message || "Key check karein"));
-        return;
-      }
-
-      // Warna Google Gemini native endpoint (AQ... ya AIzaSy...)
-      const gContents = [{ role: "user", parts: [{ text: userPrompt }] }];
-      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(cleanKey), {
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + cleanKey
+        },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: sysPrompt }] },
-          contents: gContents
+          model: activeModel,
+          messages: [{ role: "system", content: sysPrompt }, ...chatHistory]
         })
       });
       const data = await res.json();
-      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const reply = data?.choices?.[0]?.message?.content;
       if (reply) {
-        speak(reply.replace(/\*/g, "").trim());
-      } else {
-        speak("Error: " + (data?.error?.message || "Groq ki gsk_ key lagayein"));
+        const cleanReply = reply.replace(/\*/g, "").trim();
+        chatHistory.push({ role: "assistant", content: cleanReply });
+        speak(cleanReply);
+        return;
       }
+      cachedGroqModel = "";
+      speak("Error: " + (data?.error?.message || "Key check karein"));
     } catch (e) {
       speak("Internet slow hai, dobara bolein.");
     }
