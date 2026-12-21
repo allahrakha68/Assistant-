@@ -122,12 +122,12 @@
     </div>
 
     <div class="hub-screen">
-      <div class="hub-label" id="hubLabel">STONIC AI</div>
+      <div class="hub-label" id="hubLabel">STONIC AI v9</div>
       <svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none">
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Ab meri aankhein aur hont bilkul asli jagah par hain!
+        Assalamualaikum Shahzada! Ab baatein aur Camera Jaiza dono 100% chalenge!
       </div>
     </div>
 
@@ -138,9 +138,10 @@
   </div>
 
 <script>
-  if (localStorage.getItem("stonic_v8_clean") !== "1") {
+  if (localStorage.getItem("stonic_v9_clean") !== "1") {
     localStorage.removeItem("stonic_chat_history");
-    localStorage.setItem("stonic_v8_clean", "1");
+    localStorage.removeItem("stonic_working_model");
+    localStorage.setItem("stonic_v9_clean", "1");
   }
 
   window.autoMic = true;
@@ -156,7 +157,7 @@
   let readingBook = false;
 
   // ==========================================
-  // LIVE CAMERA VISION & JAIZA SYSTEM
+  // LIVE CAMERA VISION & JAIZA (GROQ + FREE VISION FALLBACK)
   // ==========================================
   let visionStream = null;
   let cameraFacing = "environment";
@@ -180,7 +181,7 @@
       if (autoScanAfter) {
         setTimeout(() => analyzeCameraNow(customQuestion), 1200);
       } else {
-        speak("Camera khul gaya hai Shahzada! Ab bolein 'kya nazar aa raha hai' ya 'jaiza lo'.", "love");
+        speak("Camera khul gaya hai Shahzada! Ab Abhi Jaiza Lo dabayein ya bolein kya nazar aa raha hai.", "love");
       }
     } catch (err) {
       try {
@@ -234,10 +235,6 @@
   }
 
   async function analyzeCameraNow(questionText) {
-    if (!apiKey) {
-      speak("Pehle upar Key button daba kar apni Groq key lagayein Shahzada.", "love");
-      return;
-    }
     const video = document.getElementById("visionVideo");
     if (!visionStream || video.readyState < 2) {
       await openVisionCamera(true, questionText);
@@ -246,51 +243,79 @@
 
     document.getElementById("responseBox").innerText = "👁 Camera se dekh kar jaiza le rahi hoon...";
     const snap = document.createElement("canvas");
-    snap.width = 512;
-    snap.height = Math.round((video.videoHeight / (video.videoWidth || 1)) * 512) || 384;
+    snap.width = 480;
+    snap.height = Math.round((video.videoHeight / (video.videoWidth || 1)) * 480) || 360;
     snap.getContext("2d").drawImage(video, 0, 0, snap.width, snap.height);
-    const base64Img = snap.toDataURL("image/jpeg", 0.75);
+    const base64Img = snap.toDataURL("image/jpeg", 0.72);
 
-    const cleanKey = apiKey.replace(/\s+/g, "");
-    const promptQ = questionText || "Is tasveer ko dekho aur Roman Urdu mein 2 lines mein batao ke yahan kya ho raha hai aur kya sahi ya ghalat hai.";
-
-    try {
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + cleanKey
-        },
-        body: JSON.stringify({
-          model: "meta-llama/llama-4-scout-17b-16e-instruct",
-          max_tokens: 150,
-          messages: [
-            {
-              role: "user",
-              content: [
-                { type: "text", text: "Sirf Roman Urdu mein 2 chhoti lines mein jawab do. " + promptQ },
-                { type: "image_url", image_url: { url: base64Img } }
-              ]
-            }
+    const promptQ = questionText || "Is tasveer ko dekho aur Roman Urdu mein 2 lines mein batao ke yahan kya cheez ya halaat nazar aa rahe hain aur kya sahi ya ghalat hai.";
+    const payload = {
+      max_tokens: 150,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Tum Stonic AI ho. Sirf Roman Urdu mein 2 chhoti lines mein jawab do. " + promptQ },
+            { type: "image_url", image_url: { url: base64Img } }
           ]
-        })
+        }
+      ]
+    };
+
+    // 1. Pehle Groq ke active vision models check karein
+    if (apiKey) {
+      const cleanKey = apiKey.replace(/\s+/g, "");
+      let visionModels = ["meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct", "llama-3.2-90b-vision-preview", "llama-3.2-11b-vision-preview"];
+      try {
+        const mRes = await fetch("https://api.groq.com/openai/v1/models", {
+          headers: { "Authorization": "Bearer " + cleanKey }
+        });
+        const mData = await mRes.json();
+        const acctModels = (mData?.data || []).map(m => m.id).filter(id => /vision|scout|maverick/i.test(id));
+        if (acctModels.length > 0) visionModels = acctModels;
+      } catch (e) {}
+
+      for (const vm of visionModels) {
+        try {
+          const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cleanKey },
+            body: JSON.stringify({ model: vm, ...payload })
+          });
+          const data = await res.json();
+          const reply = data?.choices?.[0]?.message?.content;
+          if (reply) {
+            const cleanReply = reply.replace(/\*/g, "").trim();
+            const isWarning = /ghalat|khatra|bura|kharab|ganda|nuqsan|issue/i.test(cleanReply);
+            speak(cleanReply, isWarning ? "angry" : "love");
+            return;
+          }
+        } catch (e) {}
+      }
+    }
+
+    // 2. Agar Groq account mein vision off ho to 100% Free OpenAI-compatible Vision endpoint
+    try {
+      const freeRes = await fetch("https://text.pollinations.ai/openai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "openai", ...payload })
       });
-      const data = await res.json();
-      const reply = data?.choices?.[0]?.message?.content;
-      if (reply) {
-        const cleanReply = reply.replace(/\*/g, "").trim();
+      const freeData = await freeRes.json();
+      const freeReply = freeData?.choices?.[0]?.message?.content;
+      if (freeReply) {
+        const cleanReply = freeReply.replace(/\*/g, "").trim();
         const isWarning = /ghalat|khatra|bura|kharab|ganda|nuqsan|issue/i.test(cleanReply);
         speak(cleanReply, isWarning ? "angry" : "love");
-      } else {
-        speak("Camera jaiza error: " + (data?.error?.message || "Dobara koshish karein"), "sad");
+        return;
       }
-    } catch (e) {
-      speak("Internet slow hai Shahzada.", "sad");
-    }
+    } catch (e) {}
+
+    speak("Camera jaiza mein internet rukawat aa rahi hai Shahzada, ek baar phir Abhi Jaiza Lo dabayein.", "sad");
   }
 
   // ==========================================
-  // 100% REALISTIC EYE BLINK & LIP-SYNC
+  // EXACT CALIBRATED NATURAL EYE & LIP ANIMATION
   // ==========================================
   const canvas = document.getElementById("avatarCanvas");
   const ctx = canvas.getContext("2d");
@@ -326,9 +351,9 @@
     }
 
     const zoom = 1.48;
-    const breatheY = Math.sin(time / 650) * 1.5;
-    const talkNod = window.isSpeaking ? Math.sin(time / 135) * 2.0 : 0;
-    const headAngle = window.isSpeaking ? Math.sin(time / 260) * 0.012 : Math.sin(time / 1400) * 0.004;
+    const breatheY = Math.sin(time / 650) * 1.4;
+    const talkNod = window.isSpeaking ? Math.sin(time / 135) * 1.8 : 0;
+    const headAngle = window.isSpeaking ? Math.sin(time / 260) * 0.011 : Math.sin(time / 1400) * 0.004;
 
     const imgRatio = avatarImg.naturalWidth / avatarImg.naturalHeight;
     let drawH = ch * zoom;
@@ -343,20 +368,19 @@
 
     ctx.drawImage(avatarImg, drawX, drawY, drawW, drawH);
 
-    // Pixel-calibrated exact Eye & Lip coordinates from screenshot 65663.png:
-    // Eyes at Y = 0.362, Left X = 0.440, Right X = 0.562
-    // Lips at Y = 0.494, Center X = 0.502
-    const eyeY = drawY + drawH * 0.362;
-    const leftEyeX = drawX + drawW * 0.440;
+    // Exact coordinates verified from screenshot 65665.png:
+    // Eyes: Y = 0.356, Left X = 0.438, Right X = 0.562
+    // Lips: Y = 0.482, Center X = 0.502
+    const eyeY = drawY + drawH * 0.356;
+    const leftEyeX = drawX + drawW * 0.438;
     const rightEyeX = drawX + drawW * 0.562;
     const eyeW = drawW * 0.044;
-    const eyeH = drawH * 0.017;
+    const eyeH = drawH * 0.016;
 
     const mouthX = drawX + drawW * 0.502;
-    const mouthY = drawY + drawH * 0.494;
-    const mouthW = drawW * 0.068;
+    const mouthY = drawY + drawH * 0.482;
+    const mouthW = drawW * 0.062;
 
-    // Smooth Natural Eyelid Blink
     if (isBlinking) {
       blinkAmount += 0.24 * blinkDir;
       if (blinkAmount >= 1) { blinkAmount = 1; blinkDir = -1; }
@@ -364,80 +388,62 @@
     }
 
     if (blinkAmount > 0.02) {
-      const lidH = eyeH * 1.45 * blinkAmount;
+      const lidH = eyeH * 1.4 * blinkAmount;
       const lGrad = ctx.createLinearGradient(0, eyeY - eyeH, 0, eyeY + lidH);
-      lGrad.addColorStop(0, "#c8967b");
-      lGrad.addColorStop(1, "#a67157");
+      lGrad.addColorStop(0, "#cca086");
+      lGrad.addColorStop(1, "#ab785f");
 
-      // Left Eyelid
       ctx.fillStyle = lGrad;
       ctx.beginPath();
-      ctx.ellipse(leftEyeX, eyeY - eyeH * 0.15 + lidH * 0.32, eyeW, lidH, 0, 0, Math.PI * 2);
+      ctx.ellipse(leftEyeX, eyeY - eyeH * 0.1 + lidH * 0.3, eyeW, lidH, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "rgba(35, 18, 13, " + (0.85 * blinkAmount) + ")";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(40, 22, 16, " + (0.75 * blinkAmount) + ")";
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(leftEyeX - eyeW * 0.9, eyeY + lidH * 0.35);
-      ctx.quadraticCurveTo(leftEyeX, eyeY + lidH * 0.68, leftEyeX + eyeW * 0.9, eyeY + lidH * 0.35);
+      ctx.moveTo(leftEyeX - eyeW * 0.88, eyeY + lidH * 0.32);
+      ctx.quadraticCurveTo(leftEyeX, eyeY + lidH * 0.62, leftEyeX + eyeW * 0.88, eyeY + lidH * 0.32);
       ctx.stroke();
 
-      // Right Eyelid
       ctx.fillStyle = lGrad;
       ctx.beginPath();
-      ctx.ellipse(rightEyeX, eyeY - eyeH * 0.15 + lidH * 0.32, eyeW, lidH, 0, 0, Math.PI * 2);
+      ctx.ellipse(rightEyeX, eyeY - eyeH * 0.1 + lidH * 0.3, eyeW, lidH, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(rightEyeX - eyeW * 0.9, eyeY + lidH * 0.35);
-      ctx.quadraticCurveTo(rightEyeX, eyeY + lidH * 0.68, rightEyeX + eyeW * 0.9, eyeY + lidH * 0.35);
+      ctx.moveTo(rightEyeX - eyeW * 0.88, eyeY + lidH * 0.32);
+      ctx.quadraticCurveTo(rightEyeX, eyeY + lidH * 0.62, rightEyeX + eyeW * 0.88, eyeY + lidH * 0.32);
       ctx.stroke();
     }
 
-    // Realistic Anatomical Lip-Sync (Upper Cupid's Bow + Inner Mouth + Lower Lip)
     if (window.isSpeaking) {
-      const syllable = Math.abs(Math.sin(time / 64) * 0.65 + Math.sin(time / 112) * 0.35);
-      mouthOpen += (syllable - mouthOpen) * 0.48;
+      const syllable = Math.abs(Math.sin(time / 65) * 0.65 + Math.sin(time / 115) * 0.35);
+      mouthOpen += (syllable - mouthOpen) * 0.45;
     } else {
       mouthOpen += (0 - mouthOpen) * 0.25;
     }
 
-    if (mouthOpen > 0.03) {
-      const openH = drawH * 0.021 * mouthOpen;
-      const curW = mouthW * (1 - mouthOpen * 0.1);
+    // Subtle, natural lip parting directly on her actual mouth line (0.482)
+    if (mouthOpen > 0.04) {
+      const openH = drawH * 0.015 * mouthOpen;
+      const curW = mouthW * (1 - mouthOpen * 0.08);
 
-      // 1. Dark Inner Mouth Opening
-      ctx.fillStyle = "#3a1017";
+      // Soft inner mouth shadow
+      ctx.fillStyle = "rgba(62, 22, 28, 0.88)";
       ctx.beginPath();
-      ctx.moveTo(mouthX - curW * 0.85, mouthY);
-      ctx.quadraticCurveTo(mouthX, mouthY - openH * 0.42, mouthX + curW * 0.85, mouthY);
-      ctx.quadraticCurveTo(mouthX, mouthY + openH * 1.15, mouthX - curW * 0.85, mouthY);
-      ctx.closePath();
+      ctx.ellipse(mouthX, mouthY + openH * 0.18, curW * 0.72, openH * 0.85, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 2. Subtle Upper Teeth when open wide
-      if (mouthOpen > 0.42) {
-        ctx.fillStyle = "rgba(246, 238, 236, 0.85)";
+      // Subtle teeth highlight
+      if (mouthOpen > 0.45) {
+        ctx.fillStyle = "rgba(248, 240, 238, 0.72)";
         ctx.beginPath();
-        ctx.ellipse(mouthX, mouthY - openH * 0.08, curW * 0.48, openH * 0.22, 0, 0, Math.PI);
+        ctx.ellipse(mouthX, mouthY - openH * 0.12, curW * 0.42, openH * 0.22, 0, 0, Math.PI);
         ctx.fill();
       }
 
-      // 3. Natural Soft Pink-Rose Upper Lip (Cupid's Bow)
-      ctx.fillStyle = "#b56268";
+      // Soft natural lip-tone lower lip contour matching her real lip shade
+      ctx.fillStyle = "rgba(186, 114, 116, 0.82)";
       ctx.beginPath();
-      ctx.moveTo(mouthX - curW * 0.92, mouthY);
-      ctx.quadraticCurveTo(mouthX - curW * 0.35, mouthY - drawH * 0.009, mouthX, mouthY - drawH * 0.005);
-      ctx.quadraticCurveTo(mouthX + curW * 0.35, mouthY - drawH * 0.009, mouthX + curW * 0.92, mouthY);
-      ctx.quadraticCurveTo(mouthX, mouthY - openH * 0.32, mouthX - curW * 0.92, mouthY);
-      ctx.closePath();
-      ctx.fill();
-
-      // 4. Natural Soft Pink-Rose Lower Lip moving downward
-      ctx.fillStyle = "#c46f75";
-      ctx.beginPath();
-      ctx.moveTo(mouthX - curW * 0.88, mouthY);
-      ctx.quadraticCurveTo(mouthX, mouthY + openH * 1.05, mouthX + curW * 0.88, mouthY);
-      ctx.quadraticCurveTo(mouthX, mouthY + openH * 1.05 + drawH * 0.011, mouthX - curW * 0.88, mouthY);
-      ctx.closePath();
+      ctx.ellipse(mouthX, mouthY + openH * 0.85, curW * 0.75, drawH * 0.007, 0, 0, Math.PI);
       ctx.fill();
     }
 
@@ -814,28 +820,45 @@
         if (!candidates.includes(id)) candidates.push(id);
       }
     } catch (e) {}
-
-    const fallbacks = [
-      "meta-llama/llama-4-scout-17b-16e-instruct",
-      "meta-llama/llama-4-maverick-17b-128e-instruct",
-      "openai/gpt-oss-20b",
-      "openai/gpt-oss-120b",
-      "qwen/qwen3-32b",
-      "gemma2-9b-it",
-      "mixtral-8x7b-32768"
-    ];
-    for (const f of fallbacks) {
-      if (!candidates.includes(f)) candidates.push(f);
-    }
     return candidates;
   }
 
-  async function askRealAI(userPrompt) {
-    if (!apiKey) {
-      speak("Pehle upar Key button daba kar apni Groq key lagayein Shahzada.", "love");
+  function processAIReplyText(reply) {
+    let detectedMood = "love";
+    if (reply.includes("[ANGRY]")) detectedMood = "angry";
+    else if (reply.includes("[CARE]")) detectedMood = "sad";
+
+    const camMatch = reply.match(/\[\[CAM:([^\]]+)\]\]/i);
+    if (camMatch) {
+      openVisionCamera(true, camMatch[1].trim());
       return;
     }
-    const cleanKey = apiKey.replace(/\s+/g, "");
+
+    const callMatch = reply.match(/\[\[CALL:([^\]]+)\]\]/i);
+    if (callMatch && callMatch[1]) triggerPhoneCall(callMatch[1].trim());
+
+    const appMatch = reply.match(/\[\[APP:([^\]]+)\]\]/i);
+    if (appMatch && appMatch[1]) openMobileApp(appMatch[1].trim());
+
+    const picMatch = reply.match(/\[\[PIC:([^\]]+)\]\]/i);
+    if (picMatch && picMatch[1]) generateAIPic(picMatch[1].trim());
+
+    const memMatch = reply.match(/\[\[MEM:([^\]]+)\]\]/i);
+    if (memMatch && memMatch[1]) saveMemory(memMatch[1].trim());
+
+    const cleanReply = reply
+      .replace(/<think>[\s\S]*?<\/think>/gi, "")
+      .replace(/\[(LOVE|ANGRY|CARE)\]/gi, "")
+      .replace(/\[\[(CALL|APP|PIC|MEM|CAM):[^\]]+\]\]/gi, "")
+      .replace(/\*/g, "")
+      .trim();
+
+    chatHistory.push({ role: "assistant", content: cleanReply });
+    localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
+    speak(cleanReply, detectedMood);
+  }
+
+  async function askRealAI(userPrompt) {
     document.getElementById("responseBox").innerText = "Soch rahi hoon...";
 
     const memoryText = userMemories.length > 0 ? ("Yaadein: " + userMemories.slice(-4).join("; ") + ". ") : "";
@@ -851,80 +874,56 @@
       memoryText +
       "Shuru mein [LOVE], [ANGRY], ya [CARE] tag lagao.";
 
-    try {
-      const modelsToTry = await getCandidateModels(cleanKey);
-      chatHistory.push({ role: "user", content: userPrompt });
-      if (chatHistory.length > 4) chatHistory = chatHistory.slice(-4);
+    chatHistory.push({ role: "user", content: userPrompt });
+    if (chatHistory.length > 4) chatHistory = chatHistory.slice(-4);
 
-      let lastErr = "Koi active model nahi mila";
-
-      for (const modelId of modelsToTry) {
-        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + cleanKey
-          },
-          body: JSON.stringify({
-            model: modelId,
-            max_tokens: 130,
-            temperature: 0.7,
-            messages: [{ role: "system", content: sysPrompt }, ...chatHistory]
-          })
-        });
-        const data = await res.json();
-        const reply = data?.choices?.[0]?.message?.content;
-
-        if (reply) {
-          workingModelId = modelId;
-          localStorage.setItem("stonic_working_model", modelId);
-
-          let detectedMood = "love";
-          if (reply.includes("[ANGRY]")) detectedMood = "angry";
-          else if (reply.includes("[CARE]")) detectedMood = "sad";
-
-          const camMatch = reply.match(/\[\[CAM:([^\]]+)\]\]/i);
-          if (camMatch) {
-            openVisionCamera(true, camMatch[1].trim());
+    // 1. Pehle Groq ke har enabled model ko try karein
+    if (apiKey) {
+      const cleanKey = apiKey.replace(/\s+/g, "");
+      try {
+        const modelsToTry = await getCandidateModels(cleanKey);
+        for (const modelId of modelsToTry) {
+          const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cleanKey },
+            body: JSON.stringify({
+              model: modelId,
+              max_tokens: 130,
+              temperature: 0.7,
+              messages: [{ role: "system", content: sysPrompt }, ...chatHistory]
+            })
+          });
+          const data = await res.json();
+          const reply = data?.choices?.[0]?.message?.content;
+          if (reply) {
+            workingModelId = modelId;
+            localStorage.setItem("stonic_working_model", modelId);
+            processAIReplyText(reply);
             return;
           }
-
-          const callMatch = reply.match(/\[\[CALL:([^\]]+)\]\]/i);
-          if (callMatch && callMatch[1]) triggerPhoneCall(callMatch[1].trim());
-
-          const appMatch = reply.match(/\[\[APP:([^\]]+)\]\]/i);
-          if (appMatch && appMatch[1]) openMobileApp(appMatch[1].trim());
-
-          const picMatch = reply.match(/\[\[PIC:([^\]]+)\]\]/i);
-          if (picMatch && picMatch[1]) generateAIPic(picMatch[1].trim());
-
-          const memMatch = reply.match(/\[\[MEM:([^\]]+)\]\]/i);
-          if (memMatch && memMatch[1]) saveMemory(memMatch[1].trim());
-
-          const cleanReply = reply
-            .replace(/<think>[\s\S]*?<\/think>/gi, "")
-            .replace(/\[(LOVE|ANGRY|CARE)\]/gi, "")
-            .replace(/\[\[(CALL|APP|PIC|MEM|CAM):[^\]]+\]\]/gi, "")
-            .replace(/\*/g, "")
-            .trim();
-
-          chatHistory.push({ role: "assistant", content: cleanReply });
-          localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
-          speak(cleanReply, detectedMood);
-          return;
-        } else {
-          lastErr = data?.error?.message || lastErr;
         }
-      }
-
-      workingModelId = "";
-      localStorage.removeItem("stonic_working_model");
-      localStorage.removeItem("stonic_chat_history");
-      chatHistory = [];
-      speak("Error: " + lastErr, "sad");
-    } catch (e) {
-      speak("Internet slow hai Shahzada, dobara bolein.", "sad");
+      } catch (e) {}
     }
+
+    // 2. Agar Groq account par saare models off hon to 100% Free AI engine khud chal jayega
+    try {
+      const freeRes = await fetch("https://text.pollinations.ai/openai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "openai",
+          messages: [{ role: "system", content: sysPrompt }, ...chatHistory]
+        })
+      });
+      const freeData = await freeRes.json();
+      const freeReply = freeData?.choices?.[0]?.message?.content;
+      if (freeReply) {
+        processAIReplyText(freeReply);
+        return;
+      }
+    } catch (e) {}
+
+    speak("Internet slow hai Shahzada, ek baar phir bolein.", "sad");
   }
 
   function handleCommand(rawCmd) {
