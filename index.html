@@ -16,15 +16,10 @@
     .pill.active { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #7dd3fc; }
     .pill.angry { background: rgba(245, 158, 11, 0.18); border-color: #f59e0b; color: #fcd34d; }
 
-    .avatar-wrap { position: relative; height: 225px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #060d18 85%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .avatar-img { width: 100%; height: 100%; object-fit: contain; object-position: center top; transition: transform 0.25s ease, filter 0.25s ease; }
-    .speaking-active .avatar-img { animation: talkPulse 0.35s infinite alternate ease-in-out; }
-    @keyframes talkPulse {
-      0% { transform: scale(1.0); filter: brightness(1.03); }
-      100% { transform: scale(1.03); filter: brightness(1.12); }
-    }
-    .mood-badge { position: absolute; top: 8px; right: 8px; background: rgba(7, 13, 23, 0.85); border: 1px solid #243652; border-radius: 12px; padding: 3px 9px; font-size: 11px; color: #fda4af; }
-    .mouth-wave { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 4px; background: rgba(7, 13, 23, 0.85); padding: 4px 12px; border-radius: 20px; border: 1px solid #38bdf8; }
+    .avatar-wrap { position: relative; height: 235px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #060d18 85%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    #avatarCanvas { width: 100%; height: 100%; display: block; }
+    .mood-badge { position: absolute; top: 8px; right: 8px; background: rgba(7, 13, 23, 0.85); border: 1px solid #243652; border-radius: 12px; padding: 3px 9px; font-size: 11px; color: #fda4af; z-index: 5; }
+    .mouth-wave { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 4px; background: rgba(7, 13, 23, 0.85); padding: 4px 12px; border-radius: 20px; border: 1px solid #38bdf8; z-index: 5; }
     .speaking-active .mouth-wave { display: flex; }
     .bar { width: 3px; height: 10px; background: #38bdf8; border-radius: 2px; animation: eq 0.4s infinite alternate; }
     .bar:nth-child(2) { animation-delay: 0.1s; height: 16px; }
@@ -61,7 +56,7 @@
   <div class="card">
     <div class="avatar-wrap" id="avatarContainer">
       <span class="mood-badge" id="moodBadge">💖 Pyar & Care</span>
-      <img src="./1797749553069.jpg" class="avatar-img" id="avatarImage" alt="Stonic AI" />
+      <canvas id="avatarCanvas"></canvas>
       <div class="mouth-wave">
         <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
       </div>
@@ -118,6 +113,171 @@
   let bookIndex = 0;
   let readingBook = false;
 
+  // ==========================================
+  // LIVE EYE-BLINK & LIP-SYNC FACE ANIMATION
+  // ==========================================
+  const canvas = document.getElementById("avatarCanvas");
+  const ctx = canvas.getContext("2d");
+  const avatarImg = new Image();
+  avatarImg.src = "./1797749553069.jpg";
+
+  let blinkAmount = 0; // 0 = aankhein khuli, 1 = band
+  let isBlinking = false;
+  let blinkDir = 1;
+  let mouthOpen = 0;   // 0 = band, 1 = poora khula
+  let headAngle = 0;
+
+  // Har 2.8 se 4.2 second mein asli palak jhapkana
+  setInterval(() => {
+    if (!isBlinking) {
+      isBlinking = true;
+      blinkDir = 1;
+    }
+  }, 3100);
+
+  function renderAvatarFrame(time) {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    if (canvas.width !== Math.floor(rect.width) || canvas.height !== Math.floor(rect.height)) {
+      canvas.width = Math.floor(rect.width);
+      canvas.height = Math.floor(rect.height);
+    }
+
+    const cw = canvas.width;
+    const ch = canvas.height;
+    ctx.clearRect(0, 0, cw, ch);
+
+    if (!avatarImg.complete || avatarImg.naturalWidth === 0) {
+      requestAnimationFrame(renderAvatarFrame);
+      return;
+    }
+
+    // Natural breathing + talking head motion
+    const breatheY = Math.sin(time / 700) * 1.6;
+    const talkNod = window.isSpeaking ? Math.sin(time / 140) * 2.2 : 0;
+    headAngle = window.isSpeaking ? Math.sin(time / 260) * 0.015 : Math.sin(time / 1400) * 0.005;
+
+    // Aspect-fit drawing (object-fit: contain, top-aligned)
+    const imgRatio = avatarImg.naturalWidth / avatarImg.naturalHeight;
+    let drawH = ch;
+    let drawW = drawH * imgRatio;
+    if (drawW > cw) {
+      drawW = cw;
+      drawH = drawW / imgRatio;
+    }
+    const drawX = (cw - drawW) / 2;
+    const drawY = breatheY + talkNod;
+
+    ctx.save();
+    ctx.translate(cw / 2, ch / 2);
+    ctx.rotate(headAngle);
+    ctx.translate(-cw / 2, -ch / 2);
+
+    // 1. Base Portrait Image
+    ctx.drawImage(avatarImg, drawX, drawY, drawW, drawH);
+
+    // Face coordinates calibrated for 1797749553069.jpg
+    const faceCenterX = drawX + drawW * 0.502;
+    const eyeY = drawY + drawH * 0.302;
+    const leftEyeX = drawX + drawW * 0.443;
+    const rightEyeX = drawX + drawW * 0.558;
+    const eyeW = drawW * 0.044;
+    const eyeH = drawH * 0.018;
+
+    const mouthX = drawX + drawW * 0.502;
+    const mouthY = drawY + drawH * 0.412;
+    const mouthW = drawW * 0.068;
+
+    // 2. Eye Blink Animation (Eyelids closing & opening)
+    if (isBlinking) {
+      blinkAmount += 0.24 * blinkDir;
+      if (blinkAmount >= 1) {
+        blinkAmount = 1;
+        blinkDir = -1;
+      } else if (blinkAmount <= 0) {
+        blinkAmount = 0;
+        isBlinking = false;
+      }
+    }
+
+    if (blinkAmount > 0.02) {
+      const lidH = eyeH * 1.45 * blinkAmount;
+      // Left Eyelid
+      const lGrad = ctx.createLinearGradient(0, eyeY - eyeH, 0, eyeY + lidH);
+      lGrad.addColorStop(0, "#b9866b");
+      lGrad.addColorStop(1, "#9c6a50");
+      ctx.fillStyle = lGrad;
+      ctx.beginPath();
+      ctx.ellipse(leftEyeX, eyeY - eyeH * 0.25 + lidH * 0.35, eyeW, lidH, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyelash crease line
+      ctx.strokeStyle = "rgba(35, 20, 15, " + (0.75 * blinkAmount) + ")";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(leftEyeX - eyeW * 0.9, eyeY + lidH * 0.35);
+      ctx.quadraticCurveTo(leftEyeX, eyeY + lidH * 0.65, leftEyeX + eyeW * 0.9, eyeY + lidH * 0.35);
+      ctx.stroke();
+
+      // Right Eyelid
+      ctx.fillStyle = lGrad;
+      ctx.beginPath();
+      ctx.ellipse(rightEyeX, eyeY - eyeH * 0.25 + lidH * 0.35, eyeW, lidH, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(rightEyeX - eyeW * 0.9, eyeY + lidH * 0.35);
+      ctx.quadraticCurveTo(rightEyeX, eyeY + lidH * 0.65, rightEyeX + eyeW * 0.9, eyeY + lidH * 0.35);
+      ctx.stroke();
+    }
+
+    // 3. Real Lip-Sync Animation When Speaking
+    if (window.isSpeaking) {
+      // Multi-frequency syllable wave taake asli bolne jaisa lage
+      const syllable = Math.abs(Math.sin(time / 68) * 0.65 + Math.sin(time / 115) * 0.35);
+      mouthOpen += (syllable - mouthOpen) * 0.45;
+    } else {
+      mouthOpen += (0 - mouthOpen) * 0.25;
+    }
+
+    if (mouthOpen > 0.04) {
+      const openH = drawH * 0.022 * mouthOpen;
+      const curMouthW = mouthW * (1 - mouthOpen * 0.14);
+
+      // Inner dark mouth cavity
+      ctx.fillStyle = "#3a1118";
+      ctx.beginPath();
+      ctx.ellipse(mouthX, mouthY + openH * 0.2, curMouthW * 0.78, openH, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle upper teeth highlight when mouth opens wider
+      if (mouthOpen > 0.42) {
+        ctx.fillStyle = "rgba(245, 238, 235, 0.85)";
+        ctx.beginPath();
+        ctx.ellipse(mouthX, mouthY - openH * 0.28, curMouthW * 0.52, openH * 0.28, 0, 0, Math.PI);
+        ctx.fill();
+      }
+
+      // Soft tongue shade at bottom
+      ctx.fillStyle = "#9e3b46";
+      ctx.beginPath();
+      ctx.ellipse(mouthX, mouthY + openH * 0.55, curMouthW * 0.48, openH * 0.35, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      // Natural lower lip moving down with speech
+      ctx.fillStyle = "#b5656c";
+      ctx.beginPath();
+      ctx.ellipse(mouthX, mouthY + openH * 0.92, curMouthW * 0.82, drawH * 0.0085, 0, 0, Math.PI);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    requestAnimationFrame(renderAvatarFrame);
+  }
+  requestAnimationFrame(renderAvatarFrame);
+
+  // ==========================================
+  // WAKE LOCK & APP LOGIC
+  // ==========================================
   async function keepScreenAwake() {
     try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch (e) {}
   }
@@ -150,14 +310,6 @@
       speak("Mujhe aapki yeh baatein yaad hain: " + userMemories.slice(-5).join(" | "), "love");
     }
   }
-
-  setInterval(() => {
-    const img = document.getElementById("avatarImage");
-    if (img && !window.isSpeaking) {
-      img.style.filter = "brightness(0.82)";
-      setTimeout(() => { img.style.filter = "brightness(1)"; }, 140);
-    }
-  }, 3400);
 
   window.onNativeSpeech = function(transcript) {
     if (window.isSpeaking && !readingBook) return;
@@ -216,9 +368,12 @@
         }
       }, waitMs);
     } else {
-      window.isSpeaking = false;
-      document.getElementById("avatarContainer").classList.remove("speaking-active");
-      if (onDoneCallback) onDoneCallback();
+      // Browser test mode mein bhi 2.5 sec lip-sync dikhaye
+      setTimeout(() => {
+        window.isSpeaking = false;
+        document.getElementById("avatarContainer").classList.remove("speaking-active");
+        if (onDoneCallback) onDoneCallback();
+      }, 2500);
     }
   }
 
@@ -298,235 +453,4 @@
       if (app.keys.some(k => name.includes(k))) {
         if (window.AndroidInterface && window.AndroidInterface.openApp) {
           window.AndroidInterface.openApp(app.pkg);
-        } else if (window.AndroidInterface && window.AndroidInterface.openUrl && app.url) {
-          window.AndroidInterface.openUrl(app.url);
-        } else if (app.url) {
-          window.open(app.url, "_blank");
-        }
-        return app.label;
-      }
-    }
-
-    if (window.AndroidInterface && window.AndroidInterface.openAppByName) {
-      window.AndroidInterface.openAppByName(name);
-      return appNameRaw;
-    }
-    return false;
-  }
-
-  function triggerPhoneCall(targetName) {
-    const cleanTarget = (targetName || "").trim();
-    if (!cleanTarget) return false;
-    if (window.AndroidInterface && window.AndroidInterface.makeCall) {
-      window.AndroidInterface.makeCall(cleanTarget);
-      return true;
-    }
-    return false;
-  }
-
-  async function getActiveGroqModel(cleanKey) {
-    if (cachedGroqModel) return cachedGroqModel;
-    try {
-      const mRes = await fetch("https://api.groq.com/openai/v1/models", {
-        headers: { "Authorization": "Bearer " + cleanKey }
-      });
-      const mData = await mRes.json();
-      const list = (mData?.data || []).map(m => m.id).filter(id =>
-        !id.includes("whisper") && !id.includes("guard") && !id.includes("tts") && !id.includes("embed")
-      );
-      const preferred = ["llama-3.1-8b-instant", "llama3-70b-8192", "gemma2-9b-it"];
-      for (const p of preferred) {
-        if (list.includes(p)) { cachedGroqModel = p; return p; }
-      }
-      if (list.length > 0) { cachedGroqModel = list[0]; return list[0]; }
-    } catch (e) {}
-    return "llama-3.1-8b-instant";
-  }
-
-  async function askRealAI(userPrompt) {
-    if (!apiKey) {
-      speak("Pehle upar '🔑 Key' button daba kar apni Groq key lagayein Shahzada.", "love");
-      return;
-    }
-    const cleanKey = apiKey.replace(/\s+/g, "");
-    document.getElementById("responseBox").innerText = "Soch rahi hoon...";
-
-    const memoryText = userMemories.length > 0 ? ("Tumhein Shahzada ke baare mein yeh baatein hamesha yaad hain: " + userMemories.join("; ") + ". ") : "";
-    const sysPrompt =
-      "Tum Stonic AI ho, Dr. Shahzada ki jeeti-jaagti insaani jazbaat wali female AI assistant. " +
-      "Tumhare andar insaanon ki tarah har jazba hai: pyar, apnapan, fikr, mazaaq, aur agar Shahzada naraz hon ya waqt par khana/neend na lein to halka sa meetha ghussa aur haq jatana. " +
-      "IMPORTANT ACTION TAGS (Agar user koi kaam karwana chahta hai to jawab ke bilkul aakhir mein yeh tag lagao): " +
-      "1) Agar user kisi ko call milane ka kahe (maslan 'Zahid ko call karo', 'number save hai Zahid ke naam se', 'Zaid ko phone milao'), to jawab ke aakhir mein likho: [[CALL:ContactName]] (maslan [[CALL:Zahid]]). " +
-      "2) Agar user mobile ki koi app kholne ka kahe (maslan 'WhatsApp kholo', 'TikTok chalao', 'Settings open karo', 'Camera kholo'), to jawab ke aakhir mein likho: [[APP:AppName]] (maslan [[APP:WhatsApp]]). " +
-      "3) Agar user koi baat yaad rakhne ko kahe, to jawab ke aakhir mein likho: [[MEM:Fact]]. " +
-      "Hamesha Roman Urdu mein mukhtasar (1-2 lines) aur natural insaanon ki tarah baat karo. Kabhi user ko dialer kholne ka mashwara mat do — khud [[CALL:...]] tag lagao! " +
-      memoryText +
-      "Jawab ke bilkul shuru mein mood tag likho: [LOVE], [ANGRY], ya [CARE].";
-
-    try {
-      const activeModel = await getActiveGroqModel(cleanKey);
-      chatHistory.push({ role: "user", content: userPrompt });
-      if (chatHistory.length > 10) chatHistory = chatHistory.slice(-10);
-      localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
-
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + cleanKey
-        },
-        body: JSON.stringify({
-          model: activeModel,
-          messages: [{ role: "system", content: sysPrompt }, ...chatHistory]
-        })
-      });
-      const data = await res.json();
-      let reply = data?.choices?.[0]?.message?.content;
-      if (reply) {
-        let detectedMood = "love";
-        if (reply.includes("[ANGRY]")) detectedMood = "angry";
-        else if (reply.includes("[CARE]")) detectedMood = "sad";
-
-        // AI ke action tags pakrein aur seedha Android se execute karein!
-        const callMatch = reply.match(/\[\[CALL:([^\]]+)\]\]/i);
-        if (callMatch && callMatch[1]) {
-          triggerPhoneCall(callMatch[1].trim());
-        }
-        const appMatch = reply.match(/\[\[APP:([^\]]+)\]\]/i);
-        if (appMatch && appMatch[1]) {
-          openMobileApp(appMatch[1].trim());
-        }
-        const memMatch = reply.match(/\[\[MEM:([^\]]+)\]\]/i);
-        if (memMatch && memMatch[1]) {
-          saveMemory(memMatch[1].trim());
-        }
-
-        const cleanReply = reply
-          .replace(/\[(LOVE|ANGRY|CARE)\]/gi, "")
-          .replace(/\[\[(CALL|APP|MEM):[^\]]+\]\]/gi, "")
-          .replace(/\*/g, "")
-          .trim();
-
-        chatHistory.push({ role: "assistant", content: cleanReply });
-        localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
-        speak(cleanReply, detectedMood);
-        return;
-      }
-      cachedGroqModel = "";
-      speak("Error: " + (data?.error?.message || "Key check karein"), "sad");
-    } catch (e) {
-      speak("Internet slow hai Shahzada, dobara bolein.", "sad");
-    }
-  }
-
-  function handleCommand(rawCmd) {
-    const cmd = (rawCmd || "").replace(/[\[\]]/g, "").trim();
-    if (!cmd) return;
-    document.getElementById("hubLabel").innerText = cmd.toUpperCase();
-    const q = cmd.toLowerCase();
-
-    // 1. Memory save command
-    if (q.includes("yaad rakh") || q.includes("یاد رکھ") || q.startsWith("remember ")) {
-      const fact = cmd.replace(/yaad rakhna ke|yaad rakhna|yaad rakho|یاد رکھنا کہ|یاد رکھنا|یاد رکھو|remember that|remember/gi, "").trim();
-      if (fact) {
-        saveMemory(fact);
-        speak("Hamesha ke liye dil aur dimagh mein yaad rakh liya hai Shahzada: " + fact, "love");
-        return;
-      }
-    }
-
-    // 2. Book Reading Commands
-    if (q.includes("kitab roko") || q.includes("book roko") || q.includes("parhna roko") || q.includes("stop reading") || q.includes("کتاب روکو")) {
-      stopBookReading();
-      return;
-    }
-    if (q.includes("kitab parho") || q.includes("book parho") || q.includes("kitab sunao") || q.includes("read book") || q.includes("کتاب پڑھو")) {
-      startBookReading();
-      return;
-    }
-
-    // 3. Direct Call Command (Har tarah ke Roman Urdu + Urdu jumlay)
-    if (
-      q.startsWith("call ") || q.includes("ko call") || q.includes("call lagao") || q.includes("call milao") ||
-      q.includes("phone karo") || q.includes("phone milao") || q.includes("کال") || q.includes("فون") ||
-      q.includes("نمبر سیو") || q.includes("ke naam se") || q.includes("کے نام سے")
-    ) {
-      const target = cmd
-        .replace(/^call\s+/i, "")
-        .replace(/میرے پاس|نمبر سیو ہے|کے نام سے|کو کال کرو|کو کال ملاؤ|کو کال|کال کرو|فون کرو|فون ملاؤ/gi, "")
-        .replace(/\b(mere paas|number save hai|ke naam se|ko call karo|ko call milao|ko call|call lagao|call milao|phone karo|phone milao|call)\b/gi, "")
-        .trim();
-      if (target && triggerPhoneCall(target)) {
-        speak("Ji Shahzada, " + target + " ko call mila rahi hoon.", "love");
-        return;
-      }
-    }
-
-    // 4. SMS Read & Reply
-    if (q.includes("read my message") || q.includes("read sms") || q.includes("sms parho") || q.includes("message parho") || q.includes("میسج پڑھو")) {
-      if (window.AndroidInterface && window.AndroidInterface.getLatestSms) {
-        const sms = JSON.parse(window.AndroidInterface.getLatestSms() || "{}");
-        if (sms.body) {
-          lastSmsSender = sms.number || sms.sender || "";
-          localStorage.setItem("stonic_last_sender", lastSmsSender);
-          speak((sms.sender || "Unknown") + " ka message hai: " + sms.body, "love");
-          return;
-        }
-      }
-      speak("Inbox mein koi naya SMS nahi mila Shahzada.", "love");
-      return;
-    }
-    if (q.startsWith("reply ") || q.startsWith("jawab ") || q.startsWith("send sms ")) {
-      const msg = cmd.replace(/^(reply|jawab|send sms)\s+/i, "").trim();
-      if (lastSmsSender && window.AndroidInterface && window.AndroidInterface.sendSms) {
-        window.AndroidInterface.sendSms(lastSmsSender, msg);
-        speak(lastSmsSender + " ko SMS bhej diya hai: " + msg, "love");
-      } else {
-        speak("Pehle koi message parhein taake number mil sake.", "sad");
-      }
-      return;
-    }
-
-    // 5. Direct App Open Command
-    if (q.includes("kholo") || q.includes("open ") || q.includes("chalo") || q.includes("chalao") || q.includes("کھولو") || q.includes("چلاؤ")) {
-      const cleanedApp = cmd.replace(/kholo|open|chalo|chalao|app|کھولو|چلاؤ/gi, "").trim();
-      const opened = openMobileApp(cleanedApp);
-      if (opened) {
-        speak("Ji Shahzada, " + opened + " khol rahi hoon.", "love");
-        return;
-      }
-    }
-
-    // 6. Baaki sab Groq AI khud samjhega aur [[CALL:...]] ya [[APP:...]] se chala dega!
-    askRealAI(cmd);
-  }
-
-  function submitInput() {
-    const input = document.getElementById("cmdInput");
-    const val = input.value.trim();
-    if (!val) return;
-    input.value = "";
-    handleCommand(val);
-  }
-
-  function toggleMic() {
-    window.autoMic = !window.autoMic;
-    const btn = document.getElementById("micToggle");
-    if (window.autoMic) {
-      btn.className = "pill mic-on";
-      btn.innerText = "● Auto Mic ON";
-      window.startNativeMic();
-    } else {
-      btn.className = "pill";
-      btn.innerText = "○ Auto Mic OFF";
-      document.getElementById("statusText").innerText = "Mic Paused";
-      if (window.AndroidInterface && window.AndroidInterface.stopMic) window.AndroidInterface.stopMic();
-    }
-  }
-
-  window.onload = () => {
-    if (window.autoMic) setTimeout(window.startNativeMic, 1000);
-  };
-</script>
-</body>
-</html>
+        } else if (window.AndroidInterface && window.AndroidInterface.openUrl
