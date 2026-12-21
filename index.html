@@ -143,7 +143,7 @@
     </div>
 
     <div class="hub-screen">
-      <div class="hub-label" id="hubLabel">STONIC AI v19 AUTO-MODEL</div>
+      <div class="hub-label" id="hubLabel">STONIC AI v20 READY</div>
       <svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none">
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#22d3ee" stroke-width="2.5" />
       </svg>
@@ -956,7 +956,7 @@
   }
 
   // ==========================================
-  // GROQ LIVE ACCOUNT MODEL FETCHER (ZERO SETTINGS NEEDED)
+  // GROQ ENGINE (REASONING TOKENS FIXED — DIRECT REPLY)
   // ==========================================
   async function askRealAI(userPrompt) {
     const instant = getInstantLocalReply(userPrompt);
@@ -972,7 +972,6 @@
 
     const cleanKey = apiKey.replace(/\s+/g, "");
     try {
-      // Har session mein aapke Groq account ke active models ki live list mangwayein
       if (!activeGroqModel) {
         const mRes = await fetch("https://api.groq.com/openai/v1/models", {
           headers: { "Authorization": "Bearer " + cleanKey }
@@ -997,22 +996,31 @@
         }
       }
 
+      const payload = {
+        model: activeGroqModel,
+        max_tokens: 450,
+        messages: [{ role: "system", content: shortSys }, { role: "user", content: userPrompt }]
+      };
+      if (activeGroqModel.includes("gpt-oss")) {
+        payload.reasoning_effort = "low";
+      }
+
       const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cleanKey },
-        body: JSON.stringify({
-          model: activeGroqModel,
-          max_tokens: 90,
-          messages: [{ role: "system", content: shortSys }, { role: "user", content: userPrompt }]
-        })
+        body: JSON.stringify(payload)
       });
       const d = await res.json();
-      if (d?.choices?.[0]?.message?.content) {
-        processAIReplyText(d.choices[0].message.content);
+      const msgObj = d?.choices?.[0]?.message;
+      const finalTxt = (msgObj?.content || "").trim();
+
+      if (finalTxt) {
+        processAIReplyText(finalTxt);
         return;
       }
+
       activeGroqModel = "";
-      speak("Groq Error: " + (d?.error?.message || JSON.stringify(d)), "sad");
+      speak("Groq Error: " + (d?.error?.message || "Jawab khali aaya, ek baar phir bolein."), "sad");
     } catch (e) {
       speak("Network Error: " + e.message, "sad");
     }
