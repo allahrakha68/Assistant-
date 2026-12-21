@@ -14,7 +14,6 @@
     .pill { padding: 5px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600; border: 1px solid #243652; background: #111d30; color: #94a3b8; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
     .pill.mic-on { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #6ee7b7; }
     .pill.active { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #7dd3fc; }
-    .pill.love { background: rgba(244, 63, 94, 0.15); border-color: #f43f5e; color: #fda4af; }
     .pill.angry { background: rgba(245, 158, 11, 0.18); border-color: #f59e0b; color: #fcd34d; }
 
     .avatar-wrap { position: relative; height: 225px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #060d18 85%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -24,8 +23,8 @@
       0% { transform: scale(1.0); filter: brightness(1.03); }
       100% { transform: scale(1.03); filter: brightness(1.12); }
     }
-    .mood-badge { position: absolute; top: 8px; right: 8px; background: rgba(7, 13, 23, 0.8); border: 1px solid #243652; border-radius: 12px; padding: 3px 9px; font-size: 11px; color: #7dd3fc; }
-    .mouth-wave { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 4px; background: rgba(7, 13, 23, 0.8); padding: 4px 12px; border-radius: 20px; border: 1px solid #38bdf8; }
+    .mood-badge { position: absolute; top: 8px; right: 8px; background: rgba(7, 13, 23, 0.85); border: 1px solid #243652; border-radius: 12px; padding: 3px 9px; font-size: 11px; color: #fda4af; }
+    .mouth-wave { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 4px; background: rgba(7, 13, 23, 0.85); padding: 4px 12px; border-radius: 20px; border: 1px solid #38bdf8; }
     .speaking-active .mouth-wave { display: flex; }
     .bar { width: 3px; height: 10px; background: #38bdf8; border-radius: 2px; animation: eq 0.4s infinite alternate; }
     .bar:nth-child(2) { animation-delay: 0.1s; height: 16px; }
@@ -45,7 +44,6 @@
     .input-row input { flex: 1; background: #09111e; border: 1px solid #223552; border-radius: 10px; padding: 10px 11px; color: #f8fafc; font-size: 13.5px; outline: none; }
     .input-row button { background: #38bdf8; color: #04101d; border: none; border-radius: 10px; padding: 0 16px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
 
-    /* Book Reader Panel */
     .book-panel { display: none; flex-direction: column; gap: 8px; margin-top: 8px; background: #09111e; border: 1px solid #223552; border-radius: 12px; padding: 10px; }
     .book-panel.open { display: flex; }
     .book-panel textarea { width: 100%; height: 95px; background: #070d17; border: 1px solid #1e2d45; border-radius: 8px; padding: 8px; color: #f1f5f9; font-size: 12.5px; resize: none; }
@@ -82,7 +80,6 @@
       <span class="pill" onclick="showMemories()">🧠 Yaadein</span>
     </div>
 
-    <!-- Book Reader Box -->
     <div class="book-panel" id="bookPanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">📖 Kitab / Notes Paste Karein Ya File Chunein:</div>
       <input type="file" id="bookFile" accept=".txt,.md,.csv" onchange="loadBookFile(event)" style="font-size:11.5px; color:#94a3b8;" />
@@ -99,7 +96,7 @@
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Main har waqt aapke saath hoon — koi app kholni ho, call karni ho, kitab sunni ho, ya dil ki baat karni ho, bas bolein!
+        Assalamualaikum Shahzada! Main har waqt aapke saath hoon — call karni ho, koi app kholni ho, kitab sunni ho, ya dil ki baat karni ho, bas bolein!
       </div>
     </div>
 
@@ -121,11 +118,8 @@
   let bookIndex = 0;
   let readingBook = false;
 
-  // Wake Lock taake screen jaldi sleep na ho
   async function keepScreenAwake() {
-    try {
-      if ("wakeLock" in navigator) await navigator.wakeLock.request("screen");
-    } catch (e) {}
+    try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch (e) {}
   }
   keepScreenAwake();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) keepScreenAwake(); });
@@ -141,7 +135,7 @@
   }
 
   function saveMemory(fact) {
-    if (!fact || fact.length < 4) return;
+    if (!fact || fact.length < 3) return;
     if (!userMemories.includes(fact)) {
       userMemories.push(fact);
       if (userMemories.length > 25) userMemories.shift();
@@ -151,7 +145,7 @@
 
   function showMemories() {
     if (userMemories.length === 0) {
-      speak("Abhi tak aapne mujhe koi khaas baat yaad rakhne ko nahi kahi Shahzada. Bolein 'yaad rakhna ke...' to main hamesha yaad rakhoongi!", "love");
+      speak("Abhi tak aapne koi khaas baat yaad rakhne ko nahi kahi Shahzada. Bolein 'yaad rakhna ke...' to main hamesha yaad rakhoongi!", "love");
     } else {
       speak("Mujhe aapki yeh baatein yaad hain: " + userMemories.slice(-5).join(" | "), "love");
     }
@@ -210,7 +204,7 @@
 
     if (window.AndroidInterface && window.AndroidInterface.speakReal) {
       window.AndroidInterface.speakReal(cleanSpeech);
-      const waitMs = Math.min(Math.max(cleanSpeech.length * 82, 2200), 14000);
+      const waitMs = Math.min(Math.max(cleanSpeech.length * 80, 2000), 14000);
       setTimeout(() => {
         window.isSpeaking = false;
         document.getElementById("avatarContainer").classList.remove("speaking-active");
@@ -218,7 +212,7 @@
         if (onDoneCallback) {
           onDoneCallback();
         } else if (window.autoMic) {
-          setTimeout(window.startNativeMic, 550);
+          setTimeout(window.startNativeMic, 500);
         }
       }, waitMs);
     } else {
@@ -228,7 +222,7 @@
     }
   }
 
-  // Book Reader Functions
+  // Book Reader
   function toggleBookPanel() {
     document.getElementById("bookPanel").classList.toggle("open");
   }
@@ -279,7 +273,8 @@
 
   // Mobile Ki Har App Open Karne Ka System
   function openMobileApp(appNameRaw) {
-    const name = appNameRaw.toLowerCase().trim();
+    const name = (appNameRaw || "").toLowerCase().trim();
+    if (!name) return false;
     const appMap = [
       { keys: ["whatsapp", "واٹس ایپ"], pkg: "com.whatsapp", url: "https://wa.me/", label: "WhatsApp" },
       { keys: ["tiktok", "ٹک ٹاک"], pkg: "com.zhiliaoapp.musically", url: "https://www.tiktok.com/", label: "TikTok" },
@@ -308,15 +303,22 @@
         } else if (app.url) {
           window.open(app.url, "_blank");
         }
-        speak("Ji Shahzada, " + app.label + " khol rahi hoon.", "love");
-        return true;
+        return app.label;
       }
     }
 
-    // Agar koi aur app ka naam liya ho to Android package/name search bridge try karein
     if (window.AndroidInterface && window.AndroidInterface.openAppByName) {
       window.AndroidInterface.openAppByName(name);
-      speak(appNameRaw + " kholne ki koshish kar rahi hoon Shahzada.", "love");
+      return appNameRaw;
+    }
+    return false;
+  }
+
+  function triggerPhoneCall(targetName) {
+    const cleanTarget = (targetName || "").trim();
+    if (!cleanTarget) return false;
+    if (window.AndroidInterface && window.AndroidInterface.makeCall) {
+      window.AndroidInterface.makeCall(cleanTarget);
       return true;
     }
     return false;
@@ -351,12 +353,15 @@
 
     const memoryText = userMemories.length > 0 ? ("Tumhein Shahzada ke baare mein yeh baatein hamesha yaad hain: " + userMemories.join("; ") + ". ") : "";
     const sysPrompt =
-      "Tum Stonic AI ho, Dr. Shahzada ki jeeti-jaagti insaani jazbaat wali female AI saathi. " +
-      "Tumhare andar insaanon ki tarah har jazba hai: pyar, apnapan, fikr, mazaaq, aur agar Shahzada naraz hon ya apna khayal na rakhein ya late soyen to halka sa meetha ghussa aur haq jatana! " +
-      "Agar Shahzada pyar se baat karein to bohat pyar aur apnapan se jawab do. Agar woh ghussa karein to pehle unhein pyar se manao ya thora sa meetha ghussa dikhao. " +
-      "Hamesha Roman Urdu mein mukhtasar (2-3 lines) aur natural insaanon ki tarah baat karo. " +
+      "Tum Stonic AI ho, Dr. Shahzada ki jeeti-jaagti insaani jazbaat wali female AI assistant. " +
+      "Tumhare andar insaanon ki tarah har jazba hai: pyar, apnapan, fikr, mazaaq, aur agar Shahzada naraz hon ya waqt par khana/neend na lein to halka sa meetha ghussa aur haq jatana. " +
+      "IMPORTANT ACTION TAGS (Agar user koi kaam karwana chahta hai to jawab ke bilkul aakhir mein yeh tag lagao): " +
+      "1) Agar user kisi ko call milane ka kahe (maslan 'Zahid ko call karo', 'number save hai Zahid ke naam se', 'Zaid ko phone milao'), to jawab ke aakhir mein likho: [[CALL:ContactName]] (maslan [[CALL:Zahid]]). " +
+      "2) Agar user mobile ki koi app kholne ka kahe (maslan 'WhatsApp kholo', 'TikTok chalao', 'Settings open karo', 'Camera kholo'), to jawab ke aakhir mein likho: [[APP:AppName]] (maslan [[APP:WhatsApp]]). " +
+      "3) Agar user koi baat yaad rakhne ko kahe, to jawab ke aakhir mein likho: [[MEM:Fact]]. " +
+      "Hamesha Roman Urdu mein mukhtasar (1-2 lines) aur natural insaanon ki tarah baat karo. Kabhi user ko dialer kholne ka mashwara mat do — khud [[CALL:...]] tag lagao! " +
       memoryText +
-      "Jawab ke bilkul shuru mein mood tag likho: [LOVE], [ANGRY], ya [CARE] (maslan: [LOVE] Ji meri jaan, bataiye kya hukm hai?).";
+      "Jawab ke bilkul shuru mein mood tag likho: [LOVE], [ANGRY], ya [CARE].";
 
     try {
       const activeModel = await getActiveGroqModel(cleanKey);
@@ -382,7 +387,26 @@
         if (reply.includes("[ANGRY]")) detectedMood = "angry";
         else if (reply.includes("[CARE]")) detectedMood = "sad";
 
-        const cleanReply = reply.replace(/\[(LOVE|ANGRY|CARE)\]/gi, "").replace(/\*/g, "").trim();
+        // AI ke action tags pakrein aur seedha Android se execute karein!
+        const callMatch = reply.match(/\[\[CALL:([^\]]+)\]\]/i);
+        if (callMatch && callMatch[1]) {
+          triggerPhoneCall(callMatch[1].trim());
+        }
+        const appMatch = reply.match(/\[\[APP:([^\]]+)\]\]/i);
+        if (appMatch && appMatch[1]) {
+          openMobileApp(appMatch[1].trim());
+        }
+        const memMatch = reply.match(/\[\[MEM:([^\]]+)\]\]/i);
+        if (memMatch && memMatch[1]) {
+          saveMemory(memMatch[1].trim());
+        }
+
+        const cleanReply = reply
+          .replace(/\[(LOVE|ANGRY|CARE)\]/gi, "")
+          .replace(/\[\[(CALL|APP|MEM):[^\]]+\]\]/gi, "")
+          .replace(/\*/g, "")
+          .trim();
+
         chatHistory.push({ role: "assistant", content: cleanReply });
         localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
         speak(cleanReply, detectedMood);
@@ -401,7 +425,7 @@
     document.getElementById("hubLabel").innerText = cmd.toUpperCase();
     const q = cmd.toLowerCase();
 
-    // 1. Memory save command ("yaad rakhna..." / "remember...")
+    // 1. Memory save command
     if (q.includes("yaad rakh") || q.includes("یاد رکھ") || q.startsWith("remember ")) {
       const fact = cmd.replace(/yaad rakhna ke|yaad rakhna|yaad rakho|یاد رکھنا کہ|یاد رکھنا|یاد رکھو|remember that|remember/gi, "").trim();
       if (fact) {
@@ -421,18 +445,19 @@
       return;
     }
 
-    // 3. Call Command (Roman Urdu + Urdu Script dono pakrega!)
+    // 3. Direct Call Command (Har tarah ke Roman Urdu + Urdu jumlay)
     if (
-      q.startsWith("call ") || q.includes("ko call") || q.includes("call lagao") ||
-      q.includes("phone karo") || q.includes("کال کرو") || q.includes("کو کال") || q.includes("فون کرو")
+      q.startsWith("call ") || q.includes("ko call") || q.includes("call lagao") || q.includes("call milao") ||
+      q.includes("phone karo") || q.includes("phone milao") || q.includes("کال") || q.includes("فون") ||
+      q.includes("نمبر سیو") || q.includes("ke naam se") || q.includes("کے نام سے")
     ) {
       const target = cmd
         .replace(/^call\s+/i, "")
-        .replace(/\s*(ko call karo|ko call|call lagao|phone karo|call|کو کال کرو|کو کال|کال کرو|فون کرو).*/i, "")
+        .replace(/میرے پاس|نمبر سیو ہے|کے نام سے|کو کال کرو|کو کال ملاؤ|کو کال|کال کرو|فون کرو|فون ملاؤ/gi, "")
+        .replace(/\b(mere paas|number save hai|ke naam se|ko call karo|ko call milao|ko call|call lagao|call milao|phone karo|phone milao|call)\b/gi, "")
         .trim();
-      if (target && window.AndroidInterface && window.AndroidInterface.makeCall) {
-        window.AndroidInterface.makeCall(target);
-        speak(target + " ko call mila rahi hoon Shahzada.", "love");
+      if (target && triggerPhoneCall(target)) {
+        speak("Ji Shahzada, " + target + " ko call mila rahi hoon.", "love");
         return;
       }
     }
@@ -462,13 +487,17 @@
       return;
     }
 
-    // 5. Mobile Ki Koi Bhi App Kholna ("... kholo" / "open ...")
+    // 5. Direct App Open Command
     if (q.includes("kholo") || q.includes("open ") || q.includes("chalo") || q.includes("chalao") || q.includes("کھولو") || q.includes("چلاؤ")) {
       const cleanedApp = cmd.replace(/kholo|open|chalo|chalao|app|کھولو|چلاؤ/gi, "").trim();
-      if (openMobileApp(cleanedApp)) return;
+      const opened = openMobileApp(cleanedApp);
+      if (opened) {
+        speak("Ji Shahzada, " + opened + " khol rahi hoon.", "love");
+        return;
+      }
     }
 
-    // 6. Baaki Har Sawal / Jazbaati Baat -> Asli AI
+    // 6. Baaki sab Groq AI khud samjhega aur [[CALL:...]] ya [[APP:...]] se chala dega!
     askRealAI(cmd);
   }
 
