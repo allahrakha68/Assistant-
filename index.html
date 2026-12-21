@@ -143,12 +143,12 @@
     </div>
 
     <div class="hub-screen">
-      <div class="hub-label" id="hubLabel">STONIC AI v15 TURBO</div>
+      <div class="hub-label" id="hubLabel">STONIC AI v16 CLEAN</div>
       <svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none">
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#22d3ee" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Turbo Parallel Mode on hai — ab H+ par bhi main tez jawab doongi!
+        Assalamualaikum Shahzada! Main tayyar hoon — hukam karein!
       </div>
     </div>
 
@@ -316,6 +316,13 @@
   // ==========================================
   function getInstantLocalReply(cmd) {
     const q = cmd.toLowerCase();
+
+    if (q.includes("bas bas") || q.includes("بس بس") || q.includes("chup") || q.includes("چپ") || q.includes("ruk jao") || q.includes("رک جاؤ") || q.includes("اوکے اوکے")) {
+      return {
+        text: "Ji Shahzada, chup ho gayi hoon. Jab zaroorat ho bas awaaz de dijiyega!",
+        mood: "love"
+      };
+    }
 
     if (q.includes("dimagh kharab") || q.includes("دماغ خراب") || q.includes("bakwas") || q.includes("pagal") || q.includes("پاگل") || q.includes("gussa")) {
       return {
@@ -543,7 +550,7 @@
       clearTimeout(tId);
       const freeData = await freeRes.json();
       const freeReply = freeData?.choices?.[0]?.message?.content;
-      if (freeReply) {
+      if (freeReply && !/Free limit reached|pollinations\.ai/i.test(freeReply)) {
         const cleanReply = freeReply.replace(/\*/g, "").trim();
         const isWarning = /ghalat|khatra|bura|kharab|ganda|nuqsan|issue/i.test(cleanReply);
         speak(cleanReply, isWarning ? "angry" : "love");
@@ -947,7 +954,7 @@
   }
 
   // ==========================================
-  // PARALLEL FAST RACE ENGINE (H+ / 3G OPTIMIZED)
+  // CLEAN GROQ + FILTERED FALLBACK ENGINE
   // ==========================================
   async function askRealAI(userPrompt) {
     const instant = getInstantLocalReply(userPrompt);
@@ -958,50 +965,51 @@
 
     document.getElementById("responseBox").innerText = "Soch rahi hoon...";
     const shortSys = "Reply in 1 short Roman Urdu sentence (English letters only). Start with [LOVE], [ANGRY], or [CARE].";
-    const tasks = [];
 
-    // 1. Groq Fast Request
-    if (apiKey) {
+    // 1. Groq Primary (Fast & Unlimited)
+    if (apiKey && apiKey.startsWith("gsk_")) {
       const cleanKey = apiKey.replace(/\s+/g, "");
-      tasks.push(
-        fetch("https://api.groq.com/openai/v1/chat/completions", {
+      try {
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cleanKey },
           body: JSON.stringify({
             model: "llama-3.1-8b-instant",
-            max_tokens: 60,
+            max_tokens: 70,
             temperature: 0.6,
             messages: [
               { role: "system", content: shortSys },
               { role: "user", content: userPrompt }
             ]
           })
-        })
-          .then(r => r.json())
-          .then(d => {
-            const txt = d?.choices?.[0]?.message?.content;
-            if (txt && !/[\u0600-\u06FF]/.test(txt)) return txt;
-            throw new Error("empty");
-          })
-      );
+        });
+        const d = await res.json();
+        const txt = d?.choices?.[0]?.message?.content;
+        if (txt && !/[\u0600-\u06FF]/.test(txt)) {
+          processAIReplyText(txt);
+          return;
+        }
+        if (d?.error?.message) {
+          speak("Groq Key error: " + d.error.message, "sad");
+          return;
+        }
+      } catch (e) {}
+    } else {
+      speak("Shahzada, upar Key button daba kar apni Groq API key paste karein taake sawalon ke jawab foran aayein!", "love");
+      return;
     }
 
-    // 2. Parallel Pollinations Request (Dono saath chalenge, jo pehle aaye wahi jawab)
-    tasks.push(
-      fetch("https://text.pollinations.ai/" + encodeURIComponent(shortSys + " User: " + userPrompt))
-        .then(r => r.text())
-        .then(txt => {
-          if (txt && txt.length > 2 && !txt.startsWith("<")) return txt;
-          throw new Error("empty");
-        })
-    );
-
+    // 2. Pollinations Backup (Rate-limit messages filtered out!)
     try {
-      const winnerReply = await Promise.any(tasks);
-      processAIReplyText(winnerReply);
-    } catch (e) {
-      speak("Shahzada, H-plus signal abhi bohot kamzor hai, app kholne ya call milane ka hukam dein!", "love");
-    }
+      const r = await fetch("https://text.pollinations.ai/" + encodeURIComponent(shortSys + " User: " + userPrompt));
+      const txt = await r.text();
+      if (txt && txt.length > 2 && !txt.startsWith("<") && !/Free limit reached|pollinations\.ai|API key/i.test(txt)) {
+        processAIReplyText(txt);
+        return;
+      }
+    } catch (e) {}
+
+    speak("Shahzada, H-plus network 0.05 KB par chal raha hai — signal behtar hote hi main jawab dungi!", "love");
   }
 
   function handleCommand(rawCmd) {
