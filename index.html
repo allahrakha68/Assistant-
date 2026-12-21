@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>StonicAI Assistant</title>
   <style>
@@ -91,7 +92,7 @@
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Main tayyar hoon — call karni ho, koi app kholni ho, kitab sunni ho, ya dil ki baat karni ho, bas bolein!
+        Assalamualaikum Shahzada! Main tayyar hoon — ab meri awaaz, aankhein aur hont sab bilkul real hain!
       </div>
     </div>
 
@@ -102,6 +103,12 @@
   </div>
 
 <script>
+  // Purani repeat loop history ko ek baar clean karein
+  if (localStorage.getItem("stonic_v4_clean") !== "1") {
+    localStorage.removeItem("stonic_chat_history");
+    localStorage.setItem("stonic_v4_clean", "1");
+  }
+
   window.autoMic = true;
   window.isSpeaking = false;
   let lastSpeakEndTime = 0;
@@ -132,7 +139,7 @@
       isBlinking = true;
       blinkDir = 1;
     }
-  }, 2700);
+  }, 2600);
 
   function renderAvatarFrame(time) {
     const rect = canvas.parentElement.getBoundingClientRect();
@@ -150,8 +157,7 @@
       return;
     }
 
-    // Zoom in slightly on upper body/face so eyes & lips are clearly visible
-    const zoom = 1.38;
+    const zoom = 1.48;
     const breatheY = Math.sin(time / 650) * 1.8;
     const talkNod = window.isSpeaking ? Math.sin(time / 130) * 2.5 : 0;
     const headAngle = window.isSpeaking ? Math.sin(time / 240) * 0.016 : Math.sin(time / 1400) * 0.005;
@@ -160,37 +166,31 @@
     let drawH = ch * zoom;
     let drawW = drawH * imgRatio;
     const drawX = (cw - drawW) / 2;
-    const drawY = -ch * 0.07 + breatheY + talkNod;
+    const drawY = -ch * 0.09 + breatheY + talkNod;
 
     ctx.save();
     ctx.translate(cw / 2, ch / 2);
     ctx.rotate(headAngle);
     ctx.translate(-cw / 2, -ch / 2);
 
-    // 1. Base Portrait
     ctx.drawImage(avatarImg, drawX, drawY, drawW, drawH);
 
     // Exact Calibrated Eye & Lip Coordinates for 1797749553069.jpg
     const eyeY = drawY + drawH * 0.303;
     const leftEyeX = drawX + drawW * 0.443;
     const rightEyeX = drawX + drawW * 0.557;
-    const eyeW = drawW * 0.043;
+    const eyeW = drawW * 0.044;
     const eyeH = drawH * 0.019;
 
     const mouthX = drawX + drawW * 0.501;
     const mouthY = drawY + drawH * 0.415;
-    const mouthW = drawW * 0.066;
+    const mouthW = drawW * 0.068;
 
-    // 2. Eyelids Blinking
+    // Eyelids Blinking
     if (isBlinking) {
       blinkAmount += 0.25 * blinkDir;
-      if (blinkAmount >= 1) {
-        blinkAmount = 1;
-        blinkDir = -1;
-      } else if (blinkAmount <= 0) {
-        blinkAmount = 0;
-        isBlinking = false;
-      }
+      if (blinkAmount >= 1) { blinkAmount = 1; blinkDir = -1; }
+      else if (blinkAmount <= 0) { blinkAmount = 0; isBlinking = false; }
     }
 
     if (blinkAmount > 0.02) {
@@ -199,7 +199,6 @@
       lGrad.addColorStop(0, "#bd896e");
       lGrad.addColorStop(1, "#9a664c");
 
-      // Left Eye
       ctx.fillStyle = lGrad;
       ctx.beginPath();
       ctx.ellipse(leftEyeX, eyeY - eyeH * 0.2 + lidH * 0.35, eyeW, lidH, 0, 0, Math.PI * 2);
@@ -211,7 +210,6 @@
       ctx.quadraticCurveTo(leftEyeX, eyeY + lidH * 0.72, leftEyeX + eyeW * 0.92, eyeY + lidH * 0.38);
       ctx.stroke();
 
-      // Right Eye
       ctx.fillStyle = lGrad;
       ctx.beginPath();
       ctx.ellipse(rightEyeX, eyeY - eyeH * 0.2 + lidH * 0.35, eyeW, lidH, 0, 0, Math.PI * 2);
@@ -222,7 +220,7 @@
       ctx.stroke();
     }
 
-    // 3. Lip-Sync Mouth Movement
+    // Lip-Sync Mouth Movement
     if (window.isSpeaking) {
       const syllable = Math.abs(Math.sin(time / 62) * 0.65 + Math.sin(time / 108) * 0.35);
       mouthOpen += (syllable - mouthOpen) * 0.5;
@@ -231,16 +229,14 @@
     }
 
     if (mouthOpen > 0.03) {
-      const openH = drawH * 0.025 * mouthOpen;
+      const openH = drawH * 0.026 * mouthOpen;
       const curMouthW = mouthW * (1 - mouthOpen * 0.12);
 
-      // Mouth opening
       ctx.fillStyle = "#360e15";
       ctx.beginPath();
       ctx.ellipse(mouthX, mouthY + openH * 0.22, curMouthW * 0.8, openH, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Upper teeth
       if (mouthOpen > 0.38) {
         ctx.fillStyle = "rgba(248, 240, 238, 0.88)";
         ctx.beginPath();
@@ -248,13 +244,11 @@
         ctx.fill();
       }
 
-      // Tongue
       ctx.fillStyle = "#a33c48";
       ctx.beginPath();
       ctx.ellipse(mouthX, mouthY + openH * 0.58, curMouthW * 0.5, openH * 0.36, 0, Math.PI, Math.PI * 2);
       ctx.fill();
 
-      // Lower lip
       ctx.fillStyle = "#b8636a";
       ctx.beginPath();
       ctx.ellipse(mouthX, mouthY + openH * 0.95, curMouthW * 0.84, drawH * 0.0095, 0, 0, Math.PI);
@@ -267,8 +261,25 @@
   requestAnimationFrame(renderAvatarFrame);
 
   // ==========================================
-  // WAKE LOCK & APP LOGIC
+  // REAL NEURAL FEMALE VOICE ENGINE
   // ==========================================
+  let selectedFemaleVoice = null;
+  function loadBestFemaleVoice() {
+    if (!("speechSynthesis" in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return;
+    // Pehle Natural/Google Hindi/Indian English Female neural voice dhoondein jo Roman Urdu bilkul real bolti hai
+    selectedFemaleVoice =
+      voices.find(v => (v.lang.includes("hi-IN") || v.lang.includes("en-IN") || v.lang.includes("ur")) && /female|lekha|aditi|neerja|swara|heera|kalpana|google/i.test(v.name)) ||
+      voices.find(v => v.lang.includes("hi-IN") || v.lang.includes("en-IN")) ||
+      voices.find(v => /female|samantha|zira|google/i.test(v.name)) ||
+      voices[0];
+  }
+  if ("speechSynthesis" in window) {
+    loadBestFemaleVoice();
+    window.speechSynthesis.onvoiceschanged = loadBestFemaleVoice;
+  }
+
   async function keepScreenAwake() {
     try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch (e) {}
   }
@@ -296,15 +307,14 @@
 
   function showMemories() {
     if (userMemories.length === 0) {
-      speak("Abhi tak aapne koi khaas baat yaad rakhne ko nahi kahi Shahzada. Bolein 'yaad rakhna ke...' to main hamesha yaad rakhoongi!", "love");
+      speak("Abhi tak aapne koi khaas baat yaad rakhne ko nahi kahi Shahzada. Bolein yaad rakhna ke, to main hamesha yaad rakhoongi!", "love");
     } else {
       speak("Mujhe aapki yeh baatein yaad hain: " + userMemories.slice(-5).join(" | "), "love");
     }
   }
 
   window.onNativeSpeech = function(transcript) {
-    // Apni hi awaaz sunne se bachane ke liye cooldown check
-    if (window.isSpeaking || (Date.now() - lastSpeakEndTime < 900)) return;
+    if (window.isSpeaking || (Date.now() - lastSpeakEndTime < 1100)) return;
     const cleanT = (transcript || "").trim();
     if (cleanT.length < 2) return;
     document.getElementById("statusText").innerText = "Sun rahi hoon: " + cleanT;
@@ -312,7 +322,7 @@
   };
 
   window.startNativeMic = function() {
-    if (!window.autoMic || window.isSpeaking || (Date.now() - lastSpeakEndTime < 900)) return;
+    if (!window.autoMic || window.isSpeaking || (Date.now() - lastSpeakEndTime < 1100)) return;
     if (window.AndroidInterface && window.AndroidInterface.startMic) {
       window.AndroidInterface.startMic();
     }
@@ -344,6 +354,18 @@
     }
   }
 
+  function finishSpeaking(onDoneCallback) {
+    window.isSpeaking = false;
+    lastSpeakEndTime = Date.now();
+    document.getElementById("avatarContainer").classList.remove("speaking-active");
+    document.getElementById("statusText").innerText = window.autoMic ? "Mic Ready - Boliye Shahzada..." : "Mic Paused";
+    if (onDoneCallback) {
+      onDoneCallback();
+    } else if (window.autoMic) {
+      setTimeout(window.startNativeMic, 1300);
+    }
+  }
+
   function speak(text, mood = "love", onDoneCallback = null) {
     setMoodUI(mood);
     document.getElementById("responseBox").innerText = text;
@@ -355,29 +377,47 @@
       window.AndroidInterface.stopMic();
     }
 
-    const cleanSpeech = text.replace(/[\u{1F600}-\u{1F6FF}]/gu, "");
+    const cleanSpeech = text.replace(/[\u{1F600}-\u{1F6FF}]/gu, "").trim();
 
+    // Pehle Web Neural Female Voice try karein (jo natural female voice deti hai)
+    if ("speechSynthesis" in window && window.speechSynthesis.getVoices().length > 0) {
+      loadBestFemaleVoice();
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(cleanSpeech);
+      if (selectedFemaleVoice) utter.voice = selectedFemaleVoice;
+      utter.lang = selectedFemaleVoice ? selectedFemaleVoice.lang : "hi-IN";
+      utter.rate = mood === "angry" ? 1.04 : 0.94;
+      utter.pitch = mood === "angry" ? 1.15 : 1.08;
+
+      let finished = false;
+      const safeTimer = setTimeout(() => {
+        if (!finished) { finished = true; finishSpeaking(onDoneCallback); }
+      }, Math.min(Math.max(cleanSpeech.length * 90, 2500), 14000));
+
+      utter.onend = () => {
+        if (!finished) { finished = true; clearTimeout(safeTimer); finishSpeaking(onDoneCallback); }
+      };
+      utter.onerror = () => {
+        if (!finished) {
+          finished = true;
+          clearTimeout(safeTimer);
+          if (window.AndroidInterface && window.AndroidInterface.speakReal) {
+            window.AndroidInterface.speakReal(cleanSpeech);
+          }
+          setTimeout(() => finishSpeaking(onDoneCallback), Math.min(Math.max(cleanSpeech.length * 80, 2200), 12000));
+        }
+      };
+      window.speechSynthesis.speak(utter);
+      return;
+    }
+
+    // Fallback: Android Native TTS
     if (window.AndroidInterface && window.AndroidInterface.speakReal) {
       window.AndroidInterface.speakReal(cleanSpeech);
-      const waitMs = Math.min(Math.max(cleanSpeech.length * 85, 2200), 13000);
-      setTimeout(() => {
-        window.isSpeaking = false;
-        lastSpeakEndTime = Date.now();
-        document.getElementById("avatarContainer").classList.remove("speaking-active");
-        document.getElementById("statusText").innerText = window.autoMic ? "Mic Ready - Boliye Shahzada..." : "Mic Paused";
-        if (onDoneCallback) {
-          onDoneCallback();
-        } else if (window.autoMic) {
-          setTimeout(window.startNativeMic, 1200);
-        }
-      }, waitMs);
+      const waitMs = Math.min(Math.max(cleanSpeech.length * 82, 2200), 13000);
+      setTimeout(() => finishSpeaking(onDoneCallback), waitMs);
     } else {
-      setTimeout(() => {
-        window.isSpeaking = false;
-        lastSpeakEndTime = Date.now();
-        document.getElementById("avatarContainer").classList.remove("speaking-active");
-        if (onDoneCallback) onDoneCallback();
-      }, 2800);
+      setTimeout(() => finishSpeaking(onDoneCallback), 2500);
     }
   }
 
@@ -392,7 +432,7 @@
     const reader = new FileReader();
     reader.onload = (ev) => {
       document.getElementById("bookText").value = ev.target.result;
-      speak("Kitab load ho gayi hai Shahzada! Ab 'Parhna Shuru Karein' dabayein ya bolein 'kitab parho'.", "love");
+      speak("Kitab load ho gayi hai Shahzada! Ab Parhna Shuru Karein dabayein ya bolein kitab parho.", "love");
     };
     reader.readAsText(file);
   }
@@ -425,6 +465,7 @@
 
   function stopBookReading() {
     readingBook = false;
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     window.isSpeaking = false;
     document.getElementById("avatarContainer").classList.remove("speaking-active");
     speak("Theek hai Shahzada, maine kitab parhna rok diya hai.", "love");
@@ -483,7 +524,7 @@
     return false;
   }
 
-  // Sirf high-limit Llama models select karein (Qwen ka 1000-token error khatam)
+  // Sab se smart 70B Llama model pehle chunein taake kabhi loop/repeat na ho
   async function getActiveGroqModel(cleanKey) {
     if (cachedGroqModel) return cachedGroqModel;
     try {
@@ -494,38 +535,38 @@
       const list = (mData?.data || []).map(m => m.id).filter(id =>
         id.includes("llama") && !id.includes("guard") && !id.includes("vision")
       );
-      const preferred = ["llama-3.1-8b-instant", "llama-3.3-70b-versatile", "llama3-8b-8192", "llama3-70b-8192"];
+      const preferred = ["llama-3.3-70b-versatile", "llama3-70b-8192", "llama-3.1-8b-instant"];
       for (const p of preferred) {
         if (list.includes(p)) { cachedGroqModel = p; return p; }
       }
       if (list.length > 0) { cachedGroqModel = list[0]; return list[0]; }
     } catch (e) {}
-    return "llama-3.1-8b-instant";
+    return "llama-3.3-70b-versatile";
   }
 
   async function askRealAI(userPrompt) {
     if (!apiKey) {
-      speak("Pehle upar '🔑 Key' button daba kar apni Groq key lagayein Shahzada.", "love");
+      speak("Pehle upar Key button daba kar apni Groq key lagayein Shahzada.", "love");
       return;
     }
     const cleanKey = apiKey.replace(/\s+/g, "");
     document.getElementById("responseBox").innerText = "Soch rahi hoon...";
 
-    const memoryText = userMemories.length > 0 ? ("Yaadein: " + userMemories.slice(-6).join("; ") + ". ") : "";
+    const memoryText = userMemories.length > 0 ? ("Yaadein: " + userMemories.slice(-5).join("; ") + ". ") : "";
     const sysPrompt =
       "Tum Stonic AI ho, Dr. Shahzada ki jeeti-jaagti insaani jazbaat wali female assistant. " +
       "Tumhare andar pyar, fikr, mazaaq, aur halka sa meetha ghussa sab hai. " +
-      "Agar user kisi ko call karne ka kahe (jaise 'Zahid ko call karo' ya 'number save hai Zahid ke naam se'), to jawab ke aakhir mein [[CALL:ContactName]] likho. " +
-      "Agar user koi app kholne ka kahe (jaise 'WhatsApp kholo', 'TikTok chalao'), to jawab ke aakhir mein [[APP:AppName]] likho. " +
+      "Agar user kisi ko call karne ka kahe, to jawab ke aakhir mein [[CALL:ContactName]] likho. " +
+      "Agar user koi app kholne ka kahe, to jawab ke aakhir mein [[APP:AppName]] likho. " +
       "Agar user koi baat yaad rakhne ko kahe, to [[MEM:Fact]] likho. " +
-      "Hamesha Roman Urdu mein 1-2 chhoti lines mein jawab do. " +
+      "Hamesha sirf Roman Urdu (English alphabets mein Urdu) mein 1-2 chhoti lines mein jawab do — kabhi Urdu script ya lafz repeat mat karo. " +
       memoryText +
       "Shuru mein [LOVE], [ANGRY], ya [CARE] tag lagao.";
 
     try {
       const activeModel = await getActiveGroqModel(cleanKey);
       chatHistory.push({ role: "user", content: userPrompt });
-      if (chatHistory.length > 6) chatHistory = chatHistory.slice(-6);
+      if (chatHistory.length > 4) chatHistory = chatHistory.slice(-4);
       localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
 
       const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -536,7 +577,10 @@
         },
         body: JSON.stringify({
           model: activeModel,
-          max_tokens: 220,
+          max_tokens: 180,
+          temperature: 0.7,
+          frequency_penalty: 0.9,
+          presence_penalty: 0.6,
           messages: [{ role: "system", content: sysPrompt }, ...chatHistory]
         })
       });
@@ -568,6 +612,8 @@
         return;
       }
       cachedGroqModel = "";
+      localStorage.removeItem("stonic_chat_history");
+      chatHistory = [];
       speak("Error: " + (data?.error?.message || "Dobara bolein"), "sad");
     } catch (e) {
       speak("Internet slow hai Shahzada, dobara bolein.", "sad");
