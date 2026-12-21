@@ -6,27 +6,26 @@
   <title>StonicAI Assistant</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #070d17; color: #e2e8f0; min-height: 100vh; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
-    .card { background: #0d1626; border: 1px solid #1e2d45; border-radius: 16px; padding: 12px; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .brand { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 16px; color: #f8fafc; }
+    body { background: #070d17; color: #e2e8f0; min-height: 100vh; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+    .card { background: #0d1626; border: 1px solid #1e2d45; border-radius: 16px; padding: 11px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; color: #f8fafc; }
     .brand-dot { width: 8px; height: 8px; background: #38bdf8; border-radius: 50%; box-shadow: 0 0 8px #38bdf8; }
-    .pill { padding: 5px 11px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid #243652; background: #111d30; color: #94a3b8; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .pill { padding: 5px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600; border: 1px solid #243652; background: #111d30; color: #94a3b8; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
     .pill.mic-on { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #6ee7b7; }
     .pill.active { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #7dd3fc; }
+    .pill.love { background: rgba(244, 63, 94, 0.15); border-color: #f43f5e; color: #fda4af; }
+    .pill.angry { background: rgba(245, 158, 11, 0.18); border-color: #f59e0b; color: #fcd34d; }
 
-    .avatar-wrap { position: relative; height: 260px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #060d18 85%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .avatar-wrap { position: relative; height: 225px; border-radius: 14px; background: radial-gradient(circle at center, #0e243d 0%, #060d18 85%); border: 1px solid #172740; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     .avatar-img { width: 100%; height: 100%; object-fit: contain; object-position: center top; transition: transform 0.25s ease, filter 0.25s ease; }
     .speaking-active .avatar-img { animation: talkPulse 0.35s infinite alternate ease-in-out; }
     @keyframes talkPulse {
       0% { transform: scale(1.0); filter: brightness(1.03); }
       100% { transform: scale(1.03); filter: brightness(1.12); }
     }
-    .mouth-wave {
-      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
-      display: none; align-items: center; gap: 4px; background: rgba(7, 13, 23, 0.78);
-      padding: 4px 12px; border-radius: 20px; border: 1px solid #38bdf8;
-    }
+    .mood-badge { position: absolute; top: 8px; right: 8px; background: rgba(7, 13, 23, 0.8); border: 1px solid #243652; border-radius: 12px; padding: 3px 9px; font-size: 11px; color: #7dd3fc; }
+    .mouth-wave { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 4px; background: rgba(7, 13, 23, 0.8); padding: 4px 12px; border-radius: 20px; border: 1px solid #38bdf8; }
     .speaking-active .mouth-wave { display: flex; }
     .bar { width: 3px; height: 10px; background: #38bdf8; border-radius: 2px; animation: eq 0.4s infinite alternate; }
     .bar:nth-child(2) { animation-delay: 0.1s; height: 16px; }
@@ -34,17 +33,23 @@
     .bar:nth-child(4) { animation-delay: 0.3s; height: 18px; }
     @keyframes eq { 0% { transform: scaleY(0.4); } 100% { transform: scaleY(1.2); } }
 
-    .status-bar { margin-top: 10px; background: #09111e; border: 1px solid #1c2c44; border-radius: 24px; padding: 8px 14px; display: flex; align-items: center; justify-content: center; gap: 10px; }
-    .mic-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: #38bdf8; color: #04101d; font-weight: bold; cursor: pointer; font-size: 16px; }
-    .status-text { font-size: 13px; color: #cbd5e1; }
-    .tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .hub-screen { background: #070e1a; border: 1px solid #1a2940; border-radius: 12px; padding: 12px; min-height: 140px; display: flex; flex-direction: column; justify-content: space-between; }
-    .hub-label { font-size: 11px; letter-spacing: 1px; color: #38bdf8; text-transform: uppercase; margin-bottom: 6px; }
-    .wave { width: 100%; height: 40px; margin: 4px 0; }
-    .response-box { background: #0d1829; border: 1px solid #223552; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.45; color: #f1f5f9; }
-    .input-row { display: flex; gap: 8px; margin-top: 10px; }
-    .input-row input { flex: 1; background: #09111e; border: 1px solid #223552; border-radius: 10px; padding: 11px 12px; color: #f8fafc; font-size: 14px; outline: none; }
-    .input-row button { background: #38bdf8; color: #04101d; border: none; border-radius: 10px; padding: 0 18px; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .status-bar { margin-top: 8px; background: #09111e; border: 1px solid #1c2c44; border-radius: 24px; padding: 7px 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .mic-btn { width: 32px; height: 32px; border-radius: 50%; border: none; background: #38bdf8; color: #04101d; font-weight: bold; cursor: pointer; font-size: 15px; }
+    .status-text { font-size: 12.5px; color: #cbd5e1; }
+    .tabs { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    .hub-screen { background: #070e1a; border: 1px solid #1a2940; border-radius: 12px; padding: 10px; min-height: 125px; display: flex; flex-direction: column; justify-content: space-between; }
+    .hub-label { font-size: 11px; letter-spacing: 0.8px; color: #38bdf8; margin-bottom: 4px; }
+    .wave { width: 100%; height: 32px; margin: 2px 0; }
+    .response-box { background: #0d1829; border: 1px solid #223552; border-radius: 10px; padding: 9px 11px; font-size: 13px; line-height: 1.45; color: #f1f5f9; max-height: 140px; overflow-y: auto; }
+    .input-row { display: flex; gap: 7px; margin-top: 9px; }
+    .input-row input { flex: 1; background: #09111e; border: 1px solid #223552; border-radius: 10px; padding: 10px 11px; color: #f8fafc; font-size: 13.5px; outline: none; }
+    .input-row button { background: #38bdf8; color: #04101d; border: none; border-radius: 10px; padding: 0 16px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+
+    /* Book Reader Panel */
+    .book-panel { display: none; flex-direction: column; gap: 8px; margin-top: 8px; background: #09111e; border: 1px solid #223552; border-radius: 12px; padding: 10px; }
+    .book-panel.open { display: flex; }
+    .book-panel textarea { width: 100%; height: 95px; background: #070d17; border: 1px solid #1e2d45; border-radius: 8px; padding: 8px; color: #f1f5f9; font-size: 12.5px; resize: none; }
+    .book-controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   </style>
 </head>
 <body>
@@ -52,11 +57,12 @@
   <div class="card topbar">
     <div class="brand"><span class="brand-dot"></span> StonicAI</div>
     <button id="micToggle" class="pill mic-on" onclick="toggleMic()">● Auto Mic ON</button>
-    <button class="pill active" onclick="setApiKey()">🔑 API Key</button>
+    <button class="pill active" onclick="setApiKey()">🔑 Key</button>
   </div>
 
   <div class="card">
     <div class="avatar-wrap" id="avatarContainer">
+      <span class="mood-badge" id="moodBadge">💖 Pyar & Care</span>
       <img src="./1797749553069.jpg" class="avatar-img" id="avatarImage" alt="Stonic AI" />
       <div class="mouth-wave">
         <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
@@ -64,15 +70,27 @@
     </div>
     <div class="status-bar">
       <button class="mic-btn" onclick="startNativeMic()">🎙</button>
-      <span class="status-text" id="statusText">Mic Ready - Boliye...</span>
+      <span class="status-text" id="statusText">Mic Ready - Boliye Shahzada...</span>
     </div>
   </div>
 
   <div class="card">
     <div class="tabs">
-      <span class="pill active">🌐 Visual Hub</span>
+      <span class="pill active" onclick="toggleBookPanel()">📖 Book Suno</span>
       <span class="pill" onclick="handleCommand('daraz seller center kholo')">🛍 Daraz</span>
-      <span class="pill" onclick="handleCommand('read my messages')">⚡ Read SMS</span>
+      <span class="pill" onclick="handleCommand('read my messages')">⚡ SMS</span>
+      <span class="pill" onclick="showMemories()">🧠 Yaadein</span>
+    </div>
+
+    <!-- Book Reader Box -->
+    <div class="book-panel" id="bookPanel">
+      <div style="font-size:12px; color:#7dd3fc; font-weight:600;">📖 Kitab / Notes Paste Karein Ya File Chunein:</div>
+      <input type="file" id="bookFile" accept=".txt,.md,.csv" onchange="loadBookFile(event)" style="font-size:11.5px; color:#94a3b8;" />
+      <textarea id="bookText" placeholder="Yahan kisi bhi kitab ka safha, kahani, ya notes paste karein..."></textarea>
+      <div class="book-controls">
+        <button class="pill mic-on" onclick="startBookReading()">▶ Parhna Shuru Karein</button>
+        <button class="pill angry" onclick="stopBookReading()">⏹ Rokein</button>
+      </div>
     </div>
 
     <div class="hub-screen">
@@ -81,12 +99,12 @@
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Main tayyar hoon, koi bhi baat poochein.
+        Assalamualaikum Shahzada! Main har waqt aapke saath hoon — koi app kholni ho, call karni ho, kitab sunni ho, ya dil ki baat karni ho, bas bolein!
       </div>
     </div>
 
     <div class="input-row">
-      <input type="text" id="cmdInput" placeholder="Koi bhi baat ya command likhein..." onkeydown="if(event.key==='Enter') submitInput()" />
+      <input type="text" id="cmdInput" placeholder="Koi bhi command ya baat likhein..." onkeydown="if(event.key==='Enter') submitInput()" />
       <button onclick="submitInput()">Ask</button>
     </div>
   </div>
@@ -96,16 +114,46 @@
   window.isSpeaking = false;
   let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
   let apiKey = localStorage.getItem("stonic_gemini_key") || "";
+  let userMemories = JSON.parse(localStorage.getItem("stonic_memories") || "[]");
+  let chatHistory = JSON.parse(localStorage.getItem("stonic_chat_history") || "[]");
   let cachedGroqModel = "";
-  let chatHistory = [];
+  let bookChunks = [];
+  let bookIndex = 0;
+  let readingBook = false;
+
+  // Wake Lock taake screen jaldi sleep na ho
+  async function keepScreenAwake() {
+    try {
+      if ("wakeLock" in navigator) await navigator.wakeLock.request("screen");
+    } catch (e) {}
+  }
+  keepScreenAwake();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) keepScreenAwake(); });
 
   function setApiKey() {
-    const k = prompt("Apni API Key yahan paste karein (gsk_...):", apiKey);
+    const k = prompt("Apni Groq API Key yahan paste karein (gsk_...):", apiKey);
     if (k !== null && k.trim()) {
       apiKey = k.replace(/\s+/g, "");
       cachedGroqModel = "";
       localStorage.setItem("stonic_gemini_key", apiKey);
-      speak("API Key save ho gayi hai Shahzada! Ab aap koi bhi sawal pooch sakte hain.");
+      speak("API Key save ho gayi hai meri jaan! Ab main bilkul tayyar hoon.", "love");
+    }
+  }
+
+  function saveMemory(fact) {
+    if (!fact || fact.length < 4) return;
+    if (!userMemories.includes(fact)) {
+      userMemories.push(fact);
+      if (userMemories.length > 25) userMemories.shift();
+      localStorage.setItem("stonic_memories", JSON.stringify(userMemories));
+    }
+  }
+
+  function showMemories() {
+    if (userMemories.length === 0) {
+      speak("Abhi tak aapne mujhe koi khaas baat yaad rakhne ko nahi kahi Shahzada. Bolein 'yaad rakhna ke...' to main hamesha yaad rakhoongi!", "love");
+    } else {
+      speak("Mujhe aapki yeh baatein yaad hain: " + userMemories.slice(-5).join(" | "), "love");
     }
   }
 
@@ -118,21 +166,39 @@
   }, 3400);
 
   window.onNativeSpeech = function(transcript) {
-    if (window.isSpeaking) return;
-    document.getElementById("statusText").innerText = "Heard: " + transcript;
+    if (window.isSpeaking && !readingBook) return;
+    document.getElementById("statusText").innerText = "Sun rahi hoon: " + transcript;
     handleCommand(transcript);
   };
 
   window.startNativeMic = function() {
-    if (!window.autoMic || window.isSpeaking) return;
+    if (!window.autoMic || (window.isSpeaking && !readingBook)) return;
     if (window.AndroidInterface && window.AndroidInterface.startMic) {
       window.AndroidInterface.startMic();
     }
   };
 
-  function speak(text) {
+  function setMoodUI(mood) {
+    const badge = document.getElementById("moodBadge");
+    if (mood === "angry") {
+      badge.innerText = "😤 Meetha Ghussa";
+      badge.style.borderColor = "#f59e0b";
+      badge.style.color = "#fcd34d";
+    } else if (mood === "sad") {
+      badge.innerText = "🥺 Fikr & Hamdardi";
+      badge.style.borderColor = "#38bdf8";
+      badge.style.color = "#7dd3fc";
+    } else {
+      badge.innerText = "💖 Pyar & Care";
+      badge.style.borderColor = "#f43f5e";
+      badge.style.color = "#fda4af";
+    }
+  }
+
+  function speak(text, mood = "love", onDoneCallback = null) {
+    setMoodUI(mood);
     document.getElementById("responseBox").innerText = text;
-    document.getElementById("statusText").innerText = "Speaking...";
+    document.getElementById("statusText").innerText = "Bol rahi hoon...";
     window.isSpeaking = true;
     document.getElementById("avatarContainer").classList.add("speaking-active");
 
@@ -140,28 +206,120 @@
       window.AndroidInterface.stopMic();
     }
 
+    const cleanSpeech = text.replace(/[\u{1F600}-\u{1F6FF}]/gu, "");
+
     if (window.AndroidInterface && window.AndroidInterface.speakReal) {
-      window.AndroidInterface.speakReal(text);
-      const waitMs = Math.min(Math.max(text.length * 85, 2500), 9000);
+      window.AndroidInterface.speakReal(cleanSpeech);
+      const waitMs = Math.min(Math.max(cleanSpeech.length * 82, 2200), 14000);
       setTimeout(() => {
         window.isSpeaking = false;
         document.getElementById("avatarContainer").classList.remove("speaking-active");
-        document.getElementById("statusText").innerText = window.autoMic ? "Mic Ready - Boliye..." : "Mic Paused";
-        if (window.autoMic) setTimeout(window.startNativeMic, 600);
+        document.getElementById("statusText").innerText = window.autoMic ? "Mic Ready - Boliye Shahzada..." : "Mic Paused";
+        if (onDoneCallback) {
+          onDoneCallback();
+        } else if (window.autoMic) {
+          setTimeout(window.startNativeMic, 550);
+        }
       }, waitMs);
     } else {
       window.isSpeaking = false;
       document.getElementById("avatarContainer").classList.remove("speaking-active");
+      if (onDoneCallback) onDoneCallback();
     }
   }
 
-  function launchLink(url, replyText) {
-    if (window.AndroidInterface && window.AndroidInterface.openUrl) {
-      window.AndroidInterface.openUrl(url);
-    } else {
-      window.open(url, "_blank");
+  // Book Reader Functions
+  function toggleBookPanel() {
+    document.getElementById("bookPanel").classList.toggle("open");
+  }
+
+  function loadBookFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      document.getElementById("bookText").value = ev.target.result;
+      speak("Kitab load ho gayi hai Shahzada! Ab 'Parhna Shuru Karein' dabayein ya bolein 'kitab parho'.", "love");
+    };
+    reader.readAsText(file);
+  }
+
+  function startBookReading() {
+    const raw = document.getElementById("bookText").value.trim();
+    if (!raw) {
+      document.getElementById("bookPanel").classList.add("open");
+      speak("Pehle book box mein koi safha paste karein ya file upload karein Shahzada.", "love");
+      return;
     }
-    speak(replyText);
+    bookChunks = raw.split(/[.!?\n۔]+/).map(s => s.trim()).filter(s => s.length > 2);
+    bookIndex = 0;
+    readingBook = true;
+    readNextBookChunk();
+  }
+
+  function readNextBookChunk() {
+    if (!readingBook || bookIndex >= bookChunks.length) {
+      readingBook = false;
+      speak("Kitab mukammal ho gayi hai Shahzada! Kaisi lagi aapko?", "love");
+      return;
+    }
+    const line = bookChunks[bookIndex++];
+    document.getElementById("hubLabel").innerText = "BOOK READING (" + bookIndex + "/" + bookChunks.length + ")";
+    speak(line, "love", () => {
+      if (readingBook) setTimeout(readNextBookChunk, 400);
+    });
+  }
+
+  function stopBookReading() {
+    readingBook = false;
+    window.isSpeaking = false;
+    document.getElementById("avatarContainer").classList.remove("speaking-active");
+    speak("Theek hai Shahzada, maine kitab parhna rok diya hai.", "love");
+  }
+
+  // Mobile Ki Har App Open Karne Ka System
+  function openMobileApp(appNameRaw) {
+    const name = appNameRaw.toLowerCase().trim();
+    const appMap = [
+      { keys: ["whatsapp", "واٹس ایپ"], pkg: "com.whatsapp", url: "https://wa.me/", label: "WhatsApp" },
+      { keys: ["tiktok", "ٹک ٹاک"], pkg: "com.zhiliaoapp.musically", url: "https://www.tiktok.com/", label: "TikTok" },
+      { keys: ["facebook", "فیس بک"], pkg: "com.facebook.katana", url: "https://m.facebook.com/", label: "Facebook" },
+      { keys: ["youtube", "یوٹیوب"], pkg: "com.google.android.youtube", url: "https://m.youtube.com/", label: "YouTube" },
+      { keys: ["instagram", "انسٹاگرام"], pkg: "com.instagram.android", url: "https://www.instagram.com/", label: "Instagram" },
+      { keys: ["daraz seller", "seller center", "سیلر سینٹر"], pkg: "com.daraz.seller", url: "https://sellercenter.daraz.pk/", label: "Daraz Seller Center" },
+      { keys: ["daraz", "دراز"], pkg: "com.daraz.android", url: "https://www.daraz.pk/", label: "Daraz" },
+      { keys: ["chrome", "کروم", "browser"], pkg: "com.android.chrome", url: "https://www.google.com/", label: "Chrome" },
+      { keys: ["camera", "کیمرہ"], pkg: "com.android.camera", url: "", label: "Camera" },
+      { keys: ["gallery", "گیلری", "photos"], pkg: "com.google.android.apps.photos", url: "", label: "Gallery" },
+      { keys: ["settings", "سیٹنگ"], pkg: "com.android.settings", url: "", label: "Settings" },
+      { keys: ["calculator", "کیلکولیٹر"], pkg: "com.android.calculator2", url: "", label: "Calculator" },
+      { keys: ["play store", "پلے اسٹور"], pkg: "com.android.vending", url: "https://play.google.com/", label: "Play Store" },
+      { keys: ["capcut", "کیپ کٹ"], pkg: "com.lemon.lvoverseas", url: "", label: "CapCut" },
+      { keys: ["gmail", "ای میل"], pkg: "com.google.android.gm", url: "https://mail.google.com/", label: "Gmail" },
+      { keys: ["maps", "میپ", "نقشہ"], pkg: "com.google.android.apps.maps", url: "https://maps.google.com/", label: "Google Maps" }
+    ];
+
+    for (const app of appMap) {
+      if (app.keys.some(k => name.includes(k))) {
+        if (window.AndroidInterface && window.AndroidInterface.openApp) {
+          window.AndroidInterface.openApp(app.pkg);
+        } else if (window.AndroidInterface && window.AndroidInterface.openUrl && app.url) {
+          window.AndroidInterface.openUrl(app.url);
+        } else if (app.url) {
+          window.open(app.url, "_blank");
+        }
+        speak("Ji Shahzada, " + app.label + " khol rahi hoon.", "love");
+        return true;
+      }
+    }
+
+    // Agar koi aur app ka naam liya ho to Android package/name search bridge try karein
+    if (window.AndroidInterface && window.AndroidInterface.openAppByName) {
+      window.AndroidInterface.openAppByName(name);
+      speak(appNameRaw + " kholne ki koshish kar rahi hoon Shahzada.", "love");
+      return true;
+    }
+    return false;
   }
 
   async function getActiveGroqModel(cleanKey) {
@@ -174,34 +332,37 @@
       const list = (mData?.data || []).map(m => m.id).filter(id =>
         !id.includes("whisper") && !id.includes("guard") && !id.includes("tts") && !id.includes("embed")
       );
-      const preferred = ["llama-3.1-8b-instant", "llama3-70b-8192", "llama3-8b-8192", "gemma2-9b-it", "mixtral-8x7b-32768"];
+      const preferred = ["llama-3.1-8b-instant", "llama3-70b-8192", "gemma2-9b-it"];
       for (const p of preferred) {
-        if (list.includes(p)) {
-          cachedGroqModel = p;
-          return p;
-        }
+        if (list.includes(p)) { cachedGroqModel = p; return p; }
       }
-      if (list.length > 0) {
-        cachedGroqModel = list[0];
-        return list[0];
-      }
+      if (list.length > 0) { cachedGroqModel = list[0]; return list[0]; }
     } catch (e) {}
     return "llama-3.1-8b-instant";
   }
 
   async function askRealAI(userPrompt) {
     if (!apiKey) {
-      speak("Pehle upar '🔑 API Key' button daba kar apni key lagayein.");
+      speak("Pehle upar '🔑 Key' button daba kar apni Groq key lagayein Shahzada.", "love");
       return;
     }
     const cleanKey = apiKey.replace(/\s+/g, "");
     document.getElementById("responseBox").innerText = "Soch rahi hoon...";
-    const sysPrompt = "Tum Stonic AI ho, Dr. Shahzada ki personal female AI assistant. Hamesha Roman Urdu mein mukhtasar (2-3 lines), smart, aur bilkul seedha jawab do. Kabhi faltu mein call ya SMS ka zikr mat karo jab tak poocha na jaye.";
+
+    const memoryText = userMemories.length > 0 ? ("Tumhein Shahzada ke baare mein yeh baatein hamesha yaad hain: " + userMemories.join("; ") + ". ") : "";
+    const sysPrompt =
+      "Tum Stonic AI ho, Dr. Shahzada ki jeeti-jaagti insaani jazbaat wali female AI saathi. " +
+      "Tumhare andar insaanon ki tarah har jazba hai: pyar, apnapan, fikr, mazaaq, aur agar Shahzada naraz hon ya apna khayal na rakhein ya late soyen to halka sa meetha ghussa aur haq jatana! " +
+      "Agar Shahzada pyar se baat karein to bohat pyar aur apnapan se jawab do. Agar woh ghussa karein to pehle unhein pyar se manao ya thora sa meetha ghussa dikhao. " +
+      "Hamesha Roman Urdu mein mukhtasar (2-3 lines) aur natural insaanon ki tarah baat karo. " +
+      memoryText +
+      "Jawab ke bilkul shuru mein mood tag likho: [LOVE], [ANGRY], ya [CARE] (maslan: [LOVE] Ji meri jaan, bataiye kya hukm hai?).";
 
     try {
       const activeModel = await getActiveGroqModel(cleanKey);
       chatHistory.push({ role: "user", content: userPrompt });
-      if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
+      if (chatHistory.length > 10) chatHistory = chatHistory.slice(-10);
+      localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
 
       const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
@@ -215,17 +376,22 @@
         })
       });
       const data = await res.json();
-      const reply = data?.choices?.[0]?.message?.content;
+      let reply = data?.choices?.[0]?.message?.content;
       if (reply) {
-        const cleanReply = reply.replace(/\*/g, "").trim();
+        let detectedMood = "love";
+        if (reply.includes("[ANGRY]")) detectedMood = "angry";
+        else if (reply.includes("[CARE]")) detectedMood = "sad";
+
+        const cleanReply = reply.replace(/\[(LOVE|ANGRY|CARE)\]/gi, "").replace(/\*/g, "").trim();
         chatHistory.push({ role: "assistant", content: cleanReply });
-        speak(cleanReply);
+        localStorage.setItem("stonic_chat_history", JSON.stringify(chatHistory));
+        speak(cleanReply, detectedMood);
         return;
       }
       cachedGroqModel = "";
-      speak("Error: " + (data?.error?.message || "Key check karein"));
+      speak("Error: " + (data?.error?.message || "Key check karein"), "sad");
     } catch (e) {
-      speak("Internet slow hai, dobara bolein.");
+      speak("Internet slow hai Shahzada, dobara bolein.", "sad");
     }
   }
 
@@ -235,66 +401,74 @@
     document.getElementById("hubLabel").innerText = cmd.toUpperCase();
     const q = cmd.toLowerCase();
 
-    if (q.includes("daraz seller") || q.includes("seller center") || q.includes("akr collection")) {
-      launchLink("https://sellercenter.daraz.pk/", "Daraz Seller Center khol rahi hoon Shahzada.");
+    // 1. Memory save command ("yaad rakhna..." / "remember...")
+    if (q.includes("yaad rakh") || q.includes("یاد رکھ") || q.startsWith("remember ")) {
+      const fact = cmd.replace(/yaad rakhna ke|yaad rakhna|yaad rakho|یاد رکھنا کہ|یاد رکھنا|یاد رکھو|remember that|remember/gi, "").trim();
+      if (fact) {
+        saveMemory(fact);
+        speak("Hamesha ke liye dil aur dimagh mein yaad rakh liya hai Shahzada: " + fact, "love");
+        return;
+      }
+    }
+
+    // 2. Book Reading Commands
+    if (q.includes("kitab roko") || q.includes("book roko") || q.includes("parhna roko") || q.includes("stop reading") || q.includes("کتاب روکو")) {
+      stopBookReading();
       return;
     }
-    if (q.includes("daraz") && (q.includes("search") || q.includes("dhoondo") || q.includes("rate") || q.includes("price"))) {
-      const item = cmd.replace(/daraz|par|pe|search|dhoondo|rate|price|check|karo/gi, "").trim() || "khadar suit";
-      launchLink("https://www.daraz.pk/catalog/?q=" + encodeURIComponent(item), "Daraz par " + item + " check kar rahi hoon.");
+    if (q.includes("kitab parho") || q.includes("book parho") || q.includes("kitab sunao") || q.includes("read book") || q.includes("کتاب پڑھو")) {
+      startBookReading();
       return;
     }
-    if (q.includes("daraz")) {
-      launchLink("https://www.daraz.pk/", "Daraz khol rahi hoon Shahzada.");
-      return;
+
+    // 3. Call Command (Roman Urdu + Urdu Script dono pakrega!)
+    if (
+      q.startsWith("call ") || q.includes("ko call") || q.includes("call lagao") ||
+      q.includes("phone karo") || q.includes("کال کرو") || q.includes("کو کال") || q.includes("فون کرو")
+    ) {
+      const target = cmd
+        .replace(/^call\s+/i, "")
+        .replace(/\s*(ko call karo|ko call|call lagao|phone karo|call|کو کال کرو|کو کال|کال کرو|فون کرو).*/i, "")
+        .trim();
+      if (target && window.AndroidInterface && window.AndroidInterface.makeCall) {
+        window.AndroidInterface.makeCall(target);
+        speak(target + " ko call mila rahi hoon Shahzada.", "love");
+        return;
+      }
     }
-    if (q.includes("whatsapp")) {
-      launchLink("https://wa.me/", "WhatsApp khol rahi hoon.");
-      return;
-    }
-    if (q.includes("tiktok")) {
-      launchLink("https://www.tiktok.com/", "TikTok khol rahi hoon.");
-      return;
-    }
-    if (q.includes("facebook")) {
-      launchLink("https://m.facebook.com/", "Facebook khol rahi hoon.");
-      return;
-    }
-    if (q.includes("youtube")) {
-      launchLink("https://m.youtube.com/", "YouTube khol rahi hoon.");
-      return;
-    }
-    if (q.includes("read my message") || q.includes("read sms") || q.includes("sms parho") || q.includes("message parho")) {
+
+    // 4. SMS Read & Reply
+    if (q.includes("read my message") || q.includes("read sms") || q.includes("sms parho") || q.includes("message parho") || q.includes("میسج پڑھو")) {
       if (window.AndroidInterface && window.AndroidInterface.getLatestSms) {
         const sms = JSON.parse(window.AndroidInterface.getLatestSms() || "{}");
         if (sms.body) {
           lastSmsSender = sms.number || sms.sender || "";
-          speak((sms.sender || "Unknown") + " ka message hai: " + sms.body);
+          localStorage.setItem("stonic_last_sender", lastSmsSender);
+          speak((sms.sender || "Unknown") + " ka message hai: " + sms.body, "love");
           return;
         }
       }
-      speak("Inbox mein koi naya SMS nahi mila.");
+      speak("Inbox mein koi naya SMS nahi mila Shahzada.", "love");
       return;
     }
     if (q.startsWith("reply ") || q.startsWith("jawab ") || q.startsWith("send sms ")) {
       const msg = cmd.replace(/^(reply|jawab|send sms)\s+/i, "").trim();
       if (lastSmsSender && window.AndroidInterface && window.AndroidInterface.sendSms) {
         window.AndroidInterface.sendSms(lastSmsSender, msg);
-        speak(lastSmsSender + " ko SMS bhej diya: " + msg);
+        speak(lastSmsSender + " ko SMS bhej diya hai: " + msg, "love");
       } else {
-        speak("Pehle koi message parhein taake number mil sake.");
-      }
-      return;
-    }
-    if (q.startsWith("call ") || q.includes("ko call") || q.includes("call lagao") || q.includes("phone karo")) {
-      const target = cmd.replace(/^call\s+/i, "").replace(/\s*(ko call karo|ko call|call lagao|phone karo|call).*/i, "").trim();
-      if (window.AndroidInterface && window.AndroidInterface.makeCall) {
-        window.AndroidInterface.makeCall(target);
-        speak(target + " ko call mila rahi hoon.");
+        speak("Pehle koi message parhein taake number mil sake.", "sad");
       }
       return;
     }
 
+    // 5. Mobile Ki Koi Bhi App Kholna ("... kholo" / "open ...")
+    if (q.includes("kholo") || q.includes("open ") || q.includes("chalo") || q.includes("chalao") || q.includes("کھولو") || q.includes("چلاؤ")) {
+      const cleanedApp = cmd.replace(/kholo|open|chalo|chalao|app|کھولو|چلاؤ/gi, "").trim();
+      if (openMobileApp(cleanedApp)) return;
+    }
+
+    // 6. Baaki Har Sawal / Jazbaati Baat -> Asli AI
     askRealAI(cmd);
   }
 
