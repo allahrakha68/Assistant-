@@ -81,7 +81,7 @@
       <span class="pill" onclick="showMemories()">🧠 Yaadein</span>
     </div>
 
-    <!-- AYOUME AUTO REPLY PANEL (OFFLINE / AWAY MODE) -->
+    <!-- AYOUME AUTO REPLY PANEL -->
     <div class="sub-panel" id="ayoumePanel">
       <div style="font-size:12px; color:#6ee7b7; font-weight:700;">🎙 Ayoume App Auto-Reply (Jab Shahzada Off Hon):</div>
       <div style="font-size:11.5px; color:#cbd5e1; line-height:1.4;">
@@ -141,12 +141,12 @@
     </div>
 
     <div class="hub-screen">
-      <div class="hub-label" id="hubLabel">STONIC AI v10</div>
+      <div class="hub-label" id="hubLabel">STONIC AI v11</div>
       <svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none">
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#38bdf8" stroke-width="2.5" />
       </svg>
       <div class="response-box" id="responseBox">
-        Assalamualaikum Shahzada! Ayoume Auto tab add kar diya hai — jab aap off hon to main Ayoume khol kar aapke naam par sab ko jawab doongi!
+        Assalamualaikum Shahzada! Main aapke phone, calls, apps, aur camera ko control karne ke liye bilkul tayyar hoon!
       </div>
     </div>
 
@@ -157,10 +157,10 @@
   </div>
 
 <script>
-  if (localStorage.getItem("stonic_v10_clean") !== "1") {
+  if (localStorage.getItem("stonic_v11_clean") !== "1") {
     localStorage.removeItem("stonic_chat_history");
     localStorage.removeItem("stonic_working_model");
-    localStorage.setItem("stonic_v10_clean", "1");
+    localStorage.setItem("stonic_v11_clean", "1");
   }
 
   window.autoMic = true;
@@ -177,7 +177,7 @@
   let readingBook = false;
 
   // ==========================================
-  // AYOUME AUTO-REPLY MODE (WHEN SHAHZADA IS OFF)
+  // AYOUME AUTO-REPLY MODE
   // ==========================================
   function startAyoumeAutoMode() {
     ayoumeAutoActive = true;
@@ -203,7 +203,6 @@
     const q = transcript.toLowerCase();
     document.getElementById("ayoumeLog").innerText = "Suna: " + transcript;
 
-    // Band karne ka command
     if (q.includes("ayoume auto off") || q.includes("ayoume auto band") || q.includes("auto mode band")) {
       stopAyoumeAutoMode();
       return;
@@ -216,13 +215,11 @@
       q.includes("kon ho") || q.includes("kaun ho") || q.includes("who are you") ||
       q.includes("آپ کون") || q.includes("کون ہو") || q.includes("کون ہیں");
 
-    // Agar na Shahzada ka naam liya aur na pehchan poochi, to khamosh raho aur sunte raho
     if (!calledShahzada && !askedIdentity) {
       if (window.autoMic) setTimeout(window.startNativeMic, 900);
       return;
     }
 
-    // Agar direct poochein "Aap kaun ho?"
     if (askedIdentity) {
       const idReply = "Main Shahzada ki personal assistant hoon. Shahzada is waqt off hain, aap mujhe bata dein unhein kya paigham dena hai?";
       document.getElementById("ayoumeLog").innerText = "Jawab diya: " + idReply;
@@ -230,7 +227,6 @@
       return;
     }
 
-    // Agar Shahzada ka naam le kar kuch aur poochein to AI se unka sawal samajh kar jawab dein
     saveMemory("Ayoume par kisi ne poocha: " + transcript);
     const visitorPrompt =
       "Is waqt Dr. Shahzada off hain aur tum unki jagah Ayoume app par unki personal assistant ban kar baat kar rahi ho. " +
@@ -397,7 +393,7 @@
   }
 
   // ==========================================
-  // NATURAL EYE & LIP ANIMATION
+  // EXACT CALIBRATED EYE & LIP ANIMATION (0.506)
   // ==========================================
   const canvas = document.getElementById("avatarCanvas");
   const ctx = canvas.getContext("2d");
@@ -450,6 +446,9 @@
 
     ctx.drawImage(avatarImg, drawX, drawY, drawW, drawH);
 
+    // Pixel-verified from screenshot 65666.png:
+    // Eyes: Y = 0.356, Left X = 0.438, Right X = 0.562
+    // Real Lips Center: Y = 0.506, X = 0.502
     const eyeY = drawY + drawH * 0.356;
     const leftEyeX = drawX + drawW * 0.438;
     const rightEyeX = drawX + drawW * 0.562;
@@ -457,7 +456,7 @@
     const eyeH = drawH * 0.016;
 
     const mouthX = drawX + drawW * 0.502;
-    const mouthY = drawY + drawH * 0.482;
+    const mouthY = drawY + drawH * 0.506;
     const mouthW = drawW * 0.062;
 
     if (isBlinking) {
@@ -832,7 +831,7 @@
     speak("Kitab parhna rok diya hai.", "love");
   }
 
-  // Mobile Apps (Including Ayoume App)
+  // Mobile Apps
   function openMobileApp(appNameRaw) {
     const name = (appNameRaw || "").toLowerCase().trim();
     if (!name) return false;
@@ -952,14 +951,13 @@
     const memoryText = userMemories.length > 0 ? ("Yaadein: " + userMemories.slice(-4).join("; ") + ". ") : "";
     const sysPrompt = isVisitorMode
       ? "Tum Stonic AI ho, Dr. Shahzada ki personal assistant. Shahzada abhi off hain. Sirf Roman Urdu mein 1-2 chhoti lines mein visitor ko jawab do aur batao ke tum Shahzada ki personal assistant ho."
-      : "Tum Stonic AI ho, Dr. Shahzada ki jeeti-jaagti insaani jazbaat wali female assistant. " +
-        "Tumhare andar pyar, fikr, mazaaq, aur halka sa meetha ghussa sab hai. " +
+      : "Tum Stonic AI ho, Dr. Shahzada ki asli Android phone assistant — tumhare paas phone ke calls, SMS, apps, aur camera ko control karne ki poori Android bridge power hai! Kabhi yeh mat kehna ke 'main virtual hoon ya phone hardware control nahi kar sakti'. " +
         "Agar user kisi ko call karne ka kahe, to jawab ke aakhir mein [[CALL:ContactName]] likho. " +
         "Agar user koi app kholne ka kahe, to jawab ke aakhir mein [[APP:AppName]] likho. " +
         "Agar user tasveer/pic banane ka kahe, to [[PIC:EnglishPrompt]] likho. " +
         "Agar user camera se dekhne ya halaat ka jaiza lene ka kahe, to [[CAM:Question]] likho. " +
         "Agar user koi baat yaad rakhne ko kahe, to [[MEM:Fact]] likho. " +
-        "Hamesha sirf Roman Urdu (English alphabets mein Urdu) mein 1-2 chhoti lines mein jawab do — kabhi Urdu script ya lafz repeat mat karo. " +
+        "Hamesha sirf Roman Urdu (English alphabets mein Urdu) mein 1-2 chhoti lines mein pyar aur fikr se jawab do. " +
         memoryText +
         "Shuru mein [LOVE], [ANGRY], ya [CARE] tag lagao.";
 
@@ -1024,7 +1022,6 @@
     document.getElementById("hubLabel").innerText = cmd.toUpperCase();
     const q = cmd.toLowerCase();
 
-    // Ayoume Auto Mode Voice Triggers
     if (
       q.includes("ayoume auto") || q.includes("ayoume mode") || q.includes("main off hu") || q.includes("main off hoon") ||
       q.includes("آئی او ایم") || q.includes("میں آف ہوں")
