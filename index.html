@@ -59,6 +59,7 @@
   <div class="card topbar">
     <div class="brand"><span class="brand-dot"></span> StonicAI</div>
     <button id="micToggle" class="pill mic-on" onclick="toggleMic()">● Auto Mic ON</button>
+    <button id="screenWatchToggle" class="pill active" onclick="toggleScreenWatch()">📱 Screen Watch: OFF</button>
     <button id="askToggle" class="pill active" onclick="toggleProactiveAsk()">💬 Auto Sawal ON</button>
     <button class="pill active" onclick="setApiKey()">🔑 Key</button>
   </div>
@@ -90,7 +91,6 @@
       <span class="pill" onclick="showMemories()">🧠 Yaadein</span>
     </div>
 
-    <!-- AYOUME AUTO REPLY PANEL -->
     <div class="sub-panel" id="ayoumePanel">
       <div style="font-size:12px; color:#6ee7b7; font-weight:700;">🎙 Ayoume App Auto-Reply:</div>
       <div class="panel-row">
@@ -102,7 +102,6 @@
       </div>
     </div>
 
-    <!-- LIVE CAMERA VISION & JAIZA PANEL -->
     <div class="sub-panel" id="visionPanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">👁 Live Camera Eye:</div>
       <video id="visionVideo" autoplay playsinline muted></video>
@@ -114,7 +113,6 @@
       </div>
     </div>
 
-    <!-- KAPRA ANALYZER, AI PIC, EDIT & PHOTO/VIDEO UPLOAD STUDIO -->
     <div class="sub-panel" id="studioPanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">👗 Kapra Info, AI Pic & Photo/Video Studio (AKR COLLECTION):</div>
       <div class="panel-row">
@@ -145,7 +143,6 @@
       <a id="videoDownloadLink" style="display:none; font-size:12px; color:#6ee7b7;" download="StonicAI_Video.webm">⬇ Video Download Karein</a>
     </div>
 
-    <!-- HISAB KITAB (SALE / PURCHASE / PROFIT & LOSS) -->
     <div class="sub-panel" id="ledgerPanel">
       <div style="font-size:12px; color:#6ee7b7; font-weight:700;">📊 Sale & Purchase Hisab Kitab (PKR):</div>
       <div class="panel-row">
@@ -164,7 +161,6 @@
       </div>
     </div>
 
-    <!-- KHANA, REST & DEVICE CONTROL PANEL -->
     <div class="sub-panel" id="routinePanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">⏰ Khana, Rest & Device Control:</div>
       <div class="panel-row">
@@ -180,7 +176,6 @@
       </div>
     </div>
 
-    <!-- Book Reader Panel -->
     <div class="sub-panel" id="bookPanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">📖 Kitab / Notes:</div>
       <input type="file" id="bookFile" accept=".txt,.md,.csv" onchange="loadBookFile(event)" style="font-size:11.5px; color:#94a3b8;" />
@@ -192,7 +187,7 @@
     </div>
 
     <div class="hub-screen">
-      <div class="hub-label" id="hubLabel">STONIC AI v23 FULL</div>
+      <div class="hub-label" id="hubLabel">STONIC AI v24 FULL</div>
       <svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none">
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#22d3ee" stroke-width="2.5" />
       </svg>
@@ -210,13 +205,14 @@
 <script>
   window.autoMic = true;
   window.isSpeaking = false;
+  let screenWatchActive = false;
+  let lastScreenWatchTime = 0;
   let proactiveAskEnabled = true;
   let lastActivityTime = Date.now();
   let workloadTimestamps = [];
   let lowBatteryAnnounced = false;
   let ayoumeAutoActive = false;
   let lastSpeakEndTime = 0;
-  let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
   let apiKey = localStorage.getItem("stonic_gemini_key") || "";
   let activeGroqModel = "";
   let userMemories = JSON.parse(localStorage.getItem("stonic_memories") || "[]");
@@ -224,20 +220,70 @@
   let routineConfig = JSON.parse(localStorage.getItem("stonic_routine") || '{"lunch":"13:30","dinner":"21:00","rest":"15:30"}');
   let bridgeUrl = localStorage.getItem("stonic_bridge_url") || "";
   let lastReminderKey = "";
-  let bookChunks = [];
-  let bookIndex = 0;
-  let readingBook = false;
+  let bookChunks = [], bookIndex = 0, readingBook = false;
+
+  // ==========================================
+  // NATIVE ANDROID SCREEN WATCH HOOK
+  // ==========================================
+  function toggleScreenWatch() {
+    const btn = document.getElementById("screenWatchToggle");
+    if (!screenWatchActive) {
+      if (window.ScreenWatch && window.ScreenWatch.startScreenWatch) {
+        window.ScreenWatch.startScreenWatch("AKR/Mobile");
+        screenWatchActive = true;
+        btn.className = "pill mic-on";
+        btn.innerText = "📱 Screen Watch: ON";
+        speak("Screen watch shuru kar diya hai Shahzada, ab aapka kaam dekhti rahoongi.", "love");
+      } else {
+        speak("Screen watch ke liye Android APK mein ScreenWatch bridge zaroori hai Shahzada.", "sad");
+      }
+    } else {
+      if (window.ScreenWatch && window.ScreenWatch.stopScreenWatch) window.ScreenWatch.stopScreenWatch();
+      screenWatchActive = false;
+      btn.className = "pill active";
+      btn.innerText = "📱 Screen Watch: OFF";
+      speak("Screen watch band kar diya hai.", "love");
+    }
+  }
+
+  window.onScreenFrame = async function(base64Jpeg, appLabel = "") {
+    const now = Date.now();
+    if (!base64Jpeg || window.isSpeaking || now - lastScreenWatchTime < 15000) return;
+    lastScreenWatchTime = now;
+    try {
+      const res = await fetch("https://text.pollinations.ai/openai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "openai",
+          max_tokens: 90,
+          messages: [{
+            role: "user",
+            content: [
+              { type: "text", text: "Roman Urdu only. User is in " + (appLabel || "an app") + ". Tell in 1 short line if this screen looks right or has a mistake/warning." },
+              { type: "image_url", image_url: { url: "data:image/jpeg;base64," + base64Jpeg } }
+            ]
+          }]
+        })
+      });
+      const d = await res.json();
+      const reply = d?.choices?.[0]?.message?.content;
+      if (reply && !/Free limit reached|pollinations\.ai/i.test(reply)) {
+        const clean = reply.replace(/\*/g, "").trim();
+        const isBad = /ghalat|mistake|error|warning|issue|problem/i.test(clean);
+        speak(clean, isBad ? "angry" : "love");
+      }
+    } catch (e) {}
+  };
 
   // ==========================================
   // GLOWING CYAN HOLOGRAM SILHOUETTE AVATAR
   // ==========================================
   const canvas = document.getElementById("avatarCanvas");
   const ctx = canvas.getContext("2d");
-
   const particles = Array.from({ length: 38 }, () => ({
     x: Math.random(), y: Math.random(), r: 0.7 + Math.random() * 1.8,
-    speedY: 0.0004 + Math.random() * 0.001, drift: (Math.random() - 0.5) * 0.0006,
-    alpha: 0.25 + Math.random() * 0.65
+    speedY: 0.0004 + Math.random() * 0.001, drift: (Math.random() - 0.5) * 0.0006, alpha: 0.25 + Math.random() * 0.65
   }));
 
   function renderHologramFrame(time) {
@@ -247,59 +293,29 @@
     }
     const cw = canvas.width, ch = canvas.height;
     ctx.clearRect(0, 0, cw, ch);
-
-    const pulse = window.isSpeaking
-      ? 1 + Math.abs(Math.sin(time / 95)) * 0.12 + Math.abs(Math.sin(time / 160)) * 0.08
-      : 1 + Math.sin(time / 900) * 0.03;
+    const pulse = window.isSpeaking ? 1 + Math.abs(Math.sin(time / 95)) * 0.12 + Math.abs(Math.sin(time / 160)) * 0.08 : 1 + Math.sin(time / 900) * 0.03;
     const floatY = Math.sin(time / 750) * 3;
     const cx = cw * 0.51, cy = ch * 0.48 + floatY;
     const scale = Math.min(cw, ch) / 245;
 
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(scale * pulse, scale * pulse);
-
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(scale * pulse, scale * pulse);
     const aura = ctx.createRadialGradient(0, -5, 10, 0, 0, 125);
     aura.addColorStop(0, window.isSpeaking ? "rgba(103, 232, 249, 0.55)" : "rgba(34, 211, 238, 0.35)");
-    aura.addColorStop(0.55, "rgba(8, 145, 178, 0.18)");
-    aura.addColorStop(1, "rgba(4, 15, 26, 0)");
-    ctx.fillStyle = aura;
-    ctx.beginPath(); ctx.arc(0, 0, 125, 0, Math.PI * 2); ctx.fill();
+    aura.addColorStop(0.55, "rgba(8, 145, 178, 0.18)"); aura.addColorStop(1, "rgba(4, 15, 26, 0)");
+    ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(0, 0, 125, 0, Math.PI * 2); ctx.fill();
 
-    ctx.save();
-    ctx.shadowColor = "#22d3ee";
-    ctx.shadowBlur = window.isSpeaking ? 28 : 18;
-
+    ctx.save(); ctx.shadowColor = "#22d3ee"; ctx.shadowBlur = window.isSpeaking ? 28 : 18;
     const bodyGrad = ctx.createLinearGradient(-50, -90, 60, 95);
-    bodyGrad.addColorStop(0, "rgba(224, 242, 254, 0.95)");
-    bodyGrad.addColorStop(0.45, "rgba(34, 211, 238, 0.72)");
-    bodyGrad.addColorStop(1, "rgba(6, 182, 212, 0.06)");
-
-    ctx.fillStyle = bodyGrad;
-    ctx.beginPath();
-    ctx.moveTo(4, -92);
-    ctx.bezierCurveTo(38, -90, 56, -64, 52, -32);
-    ctx.bezierCurveTo(49, -12, 42, 2, 54, 16);
-    ctx.bezierCurveTo(75, 28, 92, 52, 98, 86);
-    ctx.lineTo(-96, 86);
-    ctx.bezierCurveTo(-90, 50, -72, 28, -48, 18);
-    ctx.bezierCurveTo(-68, 8, -76, -12, -62, -26);
-    ctx.bezierCurveTo(-78, -36, -70, -56, -50, -64);
-    ctx.bezierCurveTo(-44, -80, -24, -92, 4, -92);
-    ctx.closePath(); ctx.fill();
-
-    const faceGrad = ctx.createRadialGradient(14, -44, 4, 10, -42, 42);
-    faceGrad.addColorStop(0, "rgba(255, 255, 255, 0.98)");
-    faceGrad.addColorStop(0.55, "rgba(165, 243, 252, 0.85)");
-    faceGrad.addColorStop(1, "rgba(34, 211, 238, 0)");
-    ctx.fillStyle = faceGrad;
-    ctx.beginPath(); ctx.ellipse(12, -44, 28, 36, 0.14, 0, Math.PI * 2); ctx.fill();
-
+    bodyGrad.addColorStop(0, "rgba(224, 242, 254, 0.95)"); bodyGrad.addColorStop(0.45, "rgba(34, 211, 238, 0.72)"); bodyGrad.addColorStop(1, "rgba(6, 182, 212, 0.06)");
+    ctx.fillStyle = bodyGrad; ctx.beginPath();
+    ctx.moveTo(4, -92); ctx.bezierCurveTo(38, -90, 56, -64, 52, -32); ctx.bezierCurveTo(49, -12, 42, 2, 54, 16);
+    ctx.bezierCurveTo(75, 28, 92, 52, 98, 86); ctx.lineTo(-96, 86); ctx.bezierCurveTo(-90, 50, -72, 28, -48, 18);
+    ctx.bezierCurveTo(-68, 8, -76, -12, -62, -26); ctx.bezierCurveTo(-78, -36, -70, -56, -50, -64);
+    ctx.bezierCurveTo(-44, -80, -24, -92, 4, -92); ctx.closePath(); ctx.fill();
     ctx.restore(); ctx.restore();
 
     for (const p of particles) {
-      p.y -= p.speedY * (window.isSpeaking ? 2.2 : 1);
-      p.x += p.drift;
+      p.y -= p.speedY * (window.isSpeaking ? 2.2 : 1); p.x += p.drift;
       if (p.y < 0.05) { p.y = 0.95; p.x = Math.random(); }
       if (p.x < 0.05 || p.x > 0.95) p.drift *= -1;
       ctx.fillStyle = "rgba(207, 250, 254, " + p.alpha + ")";
@@ -309,9 +325,6 @@
   }
   requestAnimationFrame(renderHologramFrame);
 
-  // ==========================================
-  // BATTERY WATCHDOG + ROUTINE REMINDERS
-  // ==========================================
   async function initBatteryWatchdog() {
     if (!("getBattery" in navigator)) return;
     try {
@@ -324,9 +337,7 @@
           speak("Shahzada, battery low ho gayi hai, sirf " + pct + " percent baqi hai, charge kar lein!", "angry");
         }
       };
-      checkBattery();
-      battery.addEventListener("levelchange", checkBattery);
-      battery.addEventListener("chargingchange", checkBattery);
+      checkBattery(); battery.addEventListener("levelchange", checkBattery); battery.addEventListener("chargingchange", checkBattery);
       setInterval(checkBattery, 60000);
     } catch (e) {}
   }
@@ -337,17 +348,11 @@
     document.getElementById("restTime").value = routineConfig.rest || "15:30";
     document.getElementById("bridgeUrl").value = bridgeUrl;
   }
-
   function saveRoutineTimes() {
-    routineConfig = {
-      lunch: document.getElementById("lunchTime").value || "13:30",
-      dinner: document.getElementById("dinnerTime").value || "21:00",
-      rest: document.getElementById("restTime").value || "15:30"
-    };
+    routineConfig = { lunch: document.getElementById("lunchTime").value || "13:30", dinner: document.getElementById("dinnerTime").value || "21:00", rest: document.getElementById("restTime").value || "15:30" };
     localStorage.setItem("stonic_routine", JSON.stringify(routineConfig));
     speak("Khana aur rest ke time save kar diye hain Shahzada.", "love");
   }
-
   function saveBridgeUrl() {
     bridgeUrl = (document.getElementById("bridgeUrl").value || "").trim();
     localStorage.setItem("stonic_bridge_url", bridgeUrl);
@@ -356,541 +361,208 @@
 
   setInterval(() => {
     if (window.isSpeaking || ayoumeAutoActive) return;
-    const now = new Date();
-    const hhmm = now.toTimeString().slice(0, 5);
-    const key = now.toDateString() + "_" + hhmm;
+    const now = new Date(), hhmm = now.toTimeString().slice(0, 5), key = now.toDateString() + "_" + hhmm;
     if (key === lastReminderKey) return;
-
-    if (hhmm === routineConfig.lunch) {
-      lastReminderKey = key;
-      speak("Shahzada, dopahar ka khana khane ka time ho gaya hai, pehle khana kha lein!", "love");
-    } else if (hhmm === routineConfig.dinner) {
-      lastReminderKey = key;
-      speak("Shahzada, raat ka khana khane ka time ho gaya hai, apna khayal rakhein!", "love");
-    } else if (hhmm === routineConfig.rest) {
-      lastReminderKey = key;
-      speak("Shahzada, ab aapka rest karne ka time ho gaya hai, thora aaram kar lein!", "sad");
-    }
+    if (hhmm === routineConfig.lunch) { lastReminderKey = key; speak("Shahzada, dopahar ka khana khane ka time ho gaya hai!", "love"); }
+    else if (hhmm === routineConfig.dinner) { lastReminderKey = key; speak("Shahzada, raat ka khana khane ka time ho gaya hai!", "love"); }
+    else if (hhmm === routineConfig.rest) { lastReminderKey = key; speak("Shahzada, rest karne ka time ho gaya hai, aaram kar lein!", "sad"); }
   }, 30000);
 
-  // ==========================================
-  // HUMAN-LIKE FEELING: IDLE & OVERWORK CHECKS
-  // ==========================================
   function trackWorkloadAndCheckRest() {
     const now = Date.now();
     workloadTimestamps.push(now);
     workloadTimestamps = workloadTimestamps.filter(t => now - t < 180000);
     if (workloadTimestamps.length >= 6 && !window.isSpeaking) {
       workloadTimestamps = [];
-      setTimeout(() => {
-        speak("Shahzada, aap lagatar itna kaam kyun kar rahe hain? Thora rest kar lein, main yahin hoon!", "sad");
-      }, 1800);
+      setTimeout(() => speak("Shahzada, itna kaam kyun kar rahe hain? Thora rest kar lein!", "sad"), 1800);
     }
   }
 
   const idlePrompts = [
-    "Shahzada, aap free kyun baithe hain? AKR COLLECTION ka koi kaam kar lein ya nayi listing lagayein.",
-    "Kya chal raha hai Shahzada? Aaj ka hisab-kitab check karna hai ya rest karna hai?",
-    "Main yahin hoon Shahzada — agar koi kaam nahi hai to thori baat hi kar lein."
+    "Shahzada, aap free kyun baithe hain? AKR COLLECTION ka koi kaam kar lein.",
+    "Aaj ka hisab-kitab check karna hai ya rest karna hai Shahzada?"
   ];
   let idleIdx = 0;
-
   function toggleProactiveAsk() {
     proactiveAskEnabled = !proactiveAskEnabled;
     const btn = document.getElementById("askToggle");
     btn.className = proactiveAskEnabled ? "pill active" : "pill";
     btn.innerText = proactiveAskEnabled ? "💬 Auto Sawal ON" : "💬 Auto Sawal OFF";
-    speak(proactiveAskEnabled ? "Auto Sawal ON kar diya hai." : "Auto Sawal OFF kar diya hai.", "love");
   }
-
   setInterval(() => {
     if (!proactiveAskEnabled || ayoumeAutoActive || window.isSpeaking || readingBook) return;
-    if (Date.now() - lastActivityTime > 120000) {
-      lastActivityTime = Date.now();
-      speak(idlePrompts[idleIdx++ % idlePrompts.length], "love");
-    }
+    if (Date.now() - lastActivityTime > 120000) { lastActivityTime = Date.now(); speak(idlePrompts[idleIdx++ % idlePrompts.length], "love"); }
   }, 20000);
 
-  // ==========================================
-  // DEVICE / LAPTOP CONTROL
-  // ==========================================
   async function requestDevicePowerOff() {
     let handled = false;
-    if (window.AndroidInterface) {
-      if (window.AndroidInterface.shutdownDevice) { window.AndroidInterface.shutdownDevice(); handled = true; }
-      else if (window.AndroidInterface.lockScreen) { window.AndroidInterface.lockScreen(); handled = true; }
-    }
+    if (window.AndroidInterface?.shutdownDevice) { window.AndroidInterface.shutdownDevice(); handled = true; }
+    else if (window.AndroidInterface?.lockScreen) { window.AndroidInterface.lockScreen(); handled = true; }
     if (bridgeUrl) {
-      try {
-        await fetch(bridgeUrl.replace(/\/$/, "") + "/control", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "sleep" })
-        });
-        handled = true;
-      } catch (e) {}
+      try { await fetch(bridgeUrl.replace(/\/$/, "") + "/control", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "sleep" }) }); handled = true; } catch (e) {}
     }
-    if (handled) {
-      speak("Device control command bhej di hai Shahzada.", "love");
-    } else {
-      speak("Browser/WebView direct phone ya laptop power off nahi kar sakta Shahzada. Laptop ke liye bridge URL set karein ya power button dabayein.", "sad");
-    }
+    speak(handled ? "Device control command bhej di hai." : "Browser/WebView direct power off nahi kar sakta Shahzada.", handled ? "love" : "sad");
   }
 
-  // ==========================================
-  // HISAB KITAB (SALE / PURCHASE / PROFIT & LOSS)
-  // ==========================================
   function renderLedger() {
-    let purchaseTotal = 0, saleTotal = 0;
-    for (const e of ledgerEntries) {
-      if (e.type === "sale") saleTotal += Number(e.amount) || 0;
-      else purchaseTotal += Number(e.amount) || 0;
-    }
-    const net = saleTotal - purchaseTotal;
-    const status = net >= 0 ? ("Profit: +" + net + " PKR") : ("Loss: " + net + " PKR");
-    document.getElementById("ledgerSummary").innerHTML =
-      "Purchase: <b>" + purchaseTotal + " PKR</b> | Sale: <b>" + saleTotal + " PKR</b><br>" +
-      "Net: <b style='color:" + (net >= 0 ? "#6ee7b7" : "#fcd34d") + "'>" + status + "</b> (" + ledgerEntries.length + " entries)";
+    let p = 0, s = 0;
+    for (const e of ledgerEntries) { if (e.type === "sale") s += Number(e.amount) || 0; else p += Number(e.amount) || 0; }
+    const net = s - p;
+    document.getElementById("ledgerSummary").innerHTML = "Purchase: <b>" + p + " PKR</b> | Sale: <b>" + s + " PKR</b><br>Net: <b>" + (net >= 0 ? "Profit +" + net : "Loss " + net) + " PKR</b>";
   }
-
   function addLedgerEntry(typeArg, itemArg, amountArg) {
     const type = typeArg || document.getElementById("ledgerType").value;
     const item = (itemArg || document.getElementById("ledgerItem").value || "Suit").trim();
     const amount = Number(amountArg ?? document.getElementById("ledgerAmount").value);
-    if (!amount || amount <= 0) { speak("Sahi amount likhein Shahzada.", "sad"); return; }
+    if (!amount || amount <= 0) { speak("Sahi amount likhein.", "sad"); return; }
     ledgerEntries.push({ type, item, amount, date: new Date().toLocaleDateString("en-PK") });
     localStorage.setItem("stonic_ledger", JSON.stringify(ledgerEntries));
-    document.getElementById("ledgerItem").value = "";
-    document.getElementById("ledgerAmount").value = "";
     renderLedger();
-    speak((type === "sale" ? "Sale" : "Purchase") + " entry add ho gayi: " + item + " " + amount + " PKR.", "love");
+    speak((type === "sale" ? "Sale" : "Purchase") + " add ho gayi: " + item + " " + amount + " PKR.", "love");
   }
-
   function speakLedgerReport() {
-    let purchaseTotal = 0, saleTotal = 0;
-    for (const e of ledgerEntries) {
-      if (e.type === "sale") saleTotal += Number(e.amount) || 0;
-      else purchaseTotal += Number(e.amount) || 0;
-    }
-    const net = saleTotal - purchaseTotal;
-    const verdict = net >= 0 ? ("aapko " + net + " rupaye profit ho raha hai") : ("aapko " + Math.abs(net) + " rupaye loss ho raha hai");
-    speak("Shahzada, total purchase " + purchaseTotal + ", total sale " + saleTotal + ", aur abhi " + verdict + ".", net >= 0 ? "love" : "sad");
+    let p = 0, s = 0;
+    for (const e of ledgerEntries) { if (e.type === "sale") s += Number(e.amount) || 0; else p += Number(e.amount) || 0; }
+    const net = s - p;
+    speak("Purchase " + p + ", sale " + s + ", " + (net >= 0 ? "profit " + net : "loss " + Math.abs(net)) + " rupaye.", net >= 0 ? "love" : "sad");
   }
+  function clearLedger() { ledgerEntries = []; localStorage.removeItem("stonic_ledger"); renderLedger(); speak("Hisab reset kar diya hai.", "love"); }
 
-  function clearLedger() {
-    ledgerEntries = [];
-    localStorage.removeItem("stonic_ledger");
-    renderLedger();
-    speak("Hisab kitab reset kar diya hai Shahzada.", "love");
-  }
-
-  // ==========================================
-  // KAPRA ANALYZER, AI PIC, EDIT & PHOTO/VIDEO UPLOAD
-  // ==========================================
-  const studioCanvas = document.getElementById("studioCanvas");
-  const sCtx = studioCanvas.getContext("2d");
-  let currentStudioImg = new Image();
-  currentStudioImg.crossOrigin = "anonymous";
-
-  function togglePanel(id) {
-    const el = document.getElementById(id);
-    const wasOpen = el.classList.contains("open");
-    document.querySelectorAll(".sub-panel").forEach(p => p.classList.remove("open"));
-    if (!wasOpen) el.classList.add("open");
-  }
-
-  function loadUploadedVideo(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const vid = document.getElementById("uploadedVideoPreview");
-    vid.src = url;
-    vid.style.display = "block";
-    vid.play().catch(() => {});
-    speak("Video load ho gayi hai Shahzada!", "love");
-  }
-
+  const studioCanvas = document.getElementById("studioCanvas"), sCtx = studioCanvas.getContext("2d");
+  let currentStudioImg = new Image(); currentStudioImg.crossOrigin = "anonymous";
+  function togglePanel(id) { const el = document.getElementById(id); const wasOpen = el.classList.contains("open"); document.querySelectorAll(".sub-panel").forEach(p => p.classList.remove("open")); if (!wasOpen) el.classList.add("open"); }
+  function loadUploadedVideo(e) { const f = e.target.files?.[0]; if (!f) return; const v = document.getElementById("uploadedVideoPreview"); v.src = URL.createObjectURL(f); v.style.display = "block"; v.play().catch(() => {}); speak("Video load ho gayi hai.", "love"); }
   async function analyzeFabricPhoto() {
-    if (!currentStudioImg.src) {
-      document.getElementById("studioPanel").classList.add("open");
-      speak("Pehle kapray ki photo upload ya AI pic bana lein Shahzada.", "sad");
-      return;
-    }
-    document.getElementById("responseBox").innerText = "🧵 Kapray ka jaiza le rahi hoon...";
-    const snap = document.createElement("canvas");
-    snap.width = 360; snap.height = 360;
-    snap.getContext("2d").drawImage(currentStudioImg, 0, 0, 360, 360);
-    const base64Img = snap.toDataURL("image/jpeg", 0.6);
-
+    if (!currentStudioImg.src) { speak("Pehle kapray ki photo upload karein.", "sad"); return; }
+    const snap = document.createElement("canvas"); snap.width = 360; snap.height = 360; snap.getContext("2d").drawImage(currentStudioImg, 0, 0, 360, 360);
     try {
-      const ctrl = new AbortController();
-      const tId = setTimeout(() => ctrl.abort(), 15000);
-      const res = await fetch("https://text.pollinations.ai/openai", {
-        method: "POST",
-        signal: ctrl.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "openai",
-          max_tokens: 180,
-          messages: [{
-            role: "user",
-            content: [
-              { type: "text", text: "Reply in Roman Urdu (English letters). Analyze this clothing photo for Pakistani Daraz seller AKR COLLECTION: 1) Likely fabric type (Khadar/Lawn/Cotton/Marina), 2) Probable brand/style vibe, 3) Estimated market price in PKR, 4) Suggested Daraz sale price in PKR. Keep it concise." },
-              { type: "image_url", image_url: { url: base64Img } }
-            ]
-          }]
-        })
-      });
-      clearTimeout(tId);
-      const data = await res.json();
-      const txt = data?.choices?.[0]?.message?.content;
-      if (txt && !/Free limit reached|pollinations\.ai/i.test(txt)) {
-        speak(txt.replace(/\*/g, "").trim(), "love");
-        return;
-      }
-    } catch (e) {}
-    speak("Abhi image analysis server busy hai Shahzada, thori der baad dobara try karein.", "sad");
-  }
-
-  function generateAIPic(customPrompt) {
-    const p = (customPrompt || document.getElementById("imgPromptInput").value || "").trim();
-    if (!p) { document.getElementById("studioPanel").classList.add("open"); speak("Pehle likhein ke kaisi tasveer banani hai Shahzada.", "love"); return; }
-    document.getElementById("studioPanel").classList.add("open");
-    speak("Aapki AI tasveer bana rahi hoon Shahzada...", "love");
-    const url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p + ", photorealistic, studio lighting") + "?width=512&height=512&nologo=true&seed=" + Math.floor(Math.random() * 99999);
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      currentStudioImg = img; studioCanvas.width = img.width; studioCanvas.height = img.height;
-      sCtx.filter = "none"; sCtx.drawImage(img, 0, 0);
-      studioCanvas.style.display = "block"; document.getElementById("editToolsRow").style.display = "flex";
-      speak("Yeh lein Shahzada, aapki tasveer tayyar hai!", "love");
-    };
-    img.onerror = () => speak("Network slow hone ki wajah se tasveer nahi khuli.", "sad");
-    img.src = url;
-  }
-
-  function loadEditPhoto(e) {
-    const file = e.target.files[0]; if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const img = new Image();
-      img.onload = () => {
-        currentStudioImg = img; studioCanvas.width = img.width; studioCanvas.height = img.height;
-        sCtx.filter = "none"; sCtx.drawImage(img, 0, 0);
-        studioCanvas.style.display = "block"; document.getElementById("editToolsRow").style.display = "flex";
-        speak("Photo load ho gayi hai! Kapra Info ya Video dabayein.", "love");
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function applyStudioFilter(type) {
-    if (!currentStudioImg.src) return;
-    sCtx.clearRect(0, 0, studioCanvas.width, studioCanvas.height);
-    if (type === "bright") sCtx.filter = "brightness(1.22) contrast(1.08)";
-    else if (type === "vivid") sCtx.filter = "saturate(1.45) contrast(1.15)";
-    else if (type === "bw") sCtx.filter = "grayscale(100%) contrast(1.2)";
-    sCtx.drawImage(currentStudioImg, 0, 0); sCtx.filter = "none";
-    speak("Filter laga diya hai!", "love");
-  }
-
-  function addBrandStamp() {
-    if (!currentStudioImg.src) return;
-    const w = studioCanvas.width, h = studioCanvas.height;
-    sCtx.fillStyle = "rgba(7, 13, 23, 0.72)";
-    sCtx.fillRect(0, h - Math.max(55, h * 0.1), w, Math.max(55, h * 0.1));
-    sCtx.fillStyle = "#22d3ee";
-    sCtx.font = "bold " + Math.floor(w * 0.042) + "px sans-serif";
-    sCtx.textAlign = "center";
-    sCtx.fillText("AKR COLLECTION — Premium Fashion For You", w / 2, h - Math.max(20, h * 0.035));
-    speak("AKR Collection ka logo laga diya hai!", "love");
-  }
-
-  function downloadStudioPic() {
-    if (!currentStudioImg.src) return;
-    const link = document.createElement("a");
-    link.download = "StonicAI_Edit_" + Date.now() + ".png";
-    link.href = studioCanvas.toDataURL("image/png"); link.click();
-    speak("Tasveer save ho gayi hai!", "love");
-  }
-
-  async function createVideoFromPhoto(recordUserVoice) {
-    if (!currentStudioImg.src) { speak("Pehle koi photo load karein Shahzada.", "sad"); return; }
-    if (typeof MediaRecorder === "undefined") { speak("Is browser mein video recording support nahi hai.", "sad"); return; }
-    const caption = (document.getElementById("imgPromptInput").value || "AKR COLLECTION").trim();
-    const vCanvas = document.createElement("canvas"); vCanvas.width = 540; vCanvas.height = 540;
-    const vCtx = vCanvas.getContext("2d");
-    const tracks = [...vCanvas.captureStream(24).getVideoTracks()];
-    let micStream = null;
-    if (recordUserVoice && navigator.mediaDevices?.getUserMedia) {
-      try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true }); tracks.push(...micStream.getAudioTracks()); } catch (e) {}
-    }
-    const recorder = new MediaRecorder(new MediaStream(tracks), { mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? "video/webm;codecs=vp8" : "video/webm" });
-    const chunks = [];
-    recorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
-    recorder.onstop = () => {
-      if (micStream) micStream.getTracks().forEach(t => t.stop());
-      const blob = new Blob(chunks, { type: "video/webm" });
-      const url = URL.createObjectURL(blob);
-      const vid = document.getElementById("videoPreview"), dl = document.getElementById("videoDownloadLink");
-      vid.src = url; vid.style.display = "block"; vid.play().catch(() => {});
-      dl.href = url; dl.style.display = "inline-block";
-      speak("Video tayyar ho gayi hai Shahzada!", "love");
-    };
-    const durationMs = recordUserVoice ? 6500 : 4500;
-    const startT = performance.now();
-    speak(recordUserVoice ? "Ab boliye Shahzada, awaaz ke saath video ban rahi hai!" : "Photo ki video bana rahi hoon...", "love");
-    recorder.start();
-    function drawFrame(now) {
-      const p = Math.min((now - startT) / durationMs, 1);
-      vCtx.fillStyle = "#070d17"; vCtx.fillRect(0, 0, 540, 540);
-      vCtx.save(); vCtx.translate(270 + (p - 0.5) * 28, 270); vCtx.scale(1 + p * 0.14, 1 + p * 0.14);
-      vCtx.drawImage(currentStudioImg, -270, -270, 540, 540); vCtx.restore();
-      vCtx.fillStyle = "rgba(7, 13, 23, 0.72)"; vCtx.fillRect(0, 476, 540, 64);
-      vCtx.fillStyle = "#22d3ee"; vCtx.font = "bold 20px sans-serif"; vCtx.textAlign = "center";
-      vCtx.fillText(caption.slice(0, 36), 270, 515);
-      if (p < 1) requestAnimationFrame(drawFrame); else recorder.stop();
-    }
-    requestAnimationFrame(drawFrame);
-  }
-
-  // ==========================================
-  // CAMERA, AYOUME, VOICE & GROQ ENGINE
-  // ==========================================
-  let visionStream = null, cameraFacing = "environment", autoWatchTimer = null;
-  async function openVisionCamera(autoScanAfter = false, customQuestion = "") {
-    document.querySelectorAll(".sub-panel").forEach(p => p.classList.remove("open"));
-    document.getElementById("visionPanel").classList.add("open");
-    const video = document.getElementById("visionVideo");
-    try {
-      if (visionStream) visionStream.getTracks().forEach(t => t.stop());
-      visionStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: cameraFacing }, audio: false });
-      video.srcObject = visionStream; await video.play();
-      if (autoScanAfter) setTimeout(() => analyzeCameraNow(customQuestion), 1200);
-      else speak("Camera khul gaya hai Shahzada!", "love");
-    } catch (e) { speak("Camera ki permission nahi mili Shahzada.", "sad"); }
-  }
-  function switchCameraFacing() { cameraFacing = cameraFacing === "environment" ? "user" : "environment"; openVisionCamera(false); }
-  function stopVisionCamera() {
-    if (autoWatchTimer) { clearInterval(autoWatchTimer); autoWatchTimer = null; document.getElementById("autoWatchBtn").innerText = "⏱ Auto Watch: OFF"; }
-    if (visionStream) { visionStream.getTracks().forEach(t => t.stop()); visionStream = null; }
-    document.getElementById("visionPanel").classList.remove("open");
-    speak("Camera band kar diya hai.", "love");
-  }
-  function toggleAutoWatch() {
-    const btn = document.getElementById("autoWatchBtn");
-    if (autoWatchTimer) { clearInterval(autoWatchTimer); autoWatchTimer = null; btn.innerText = "⏱ Auto Watch: OFF"; btn.className = "pill"; }
-    else { btn.innerText = "⏱ Auto Watch: ON"; btn.className = "pill mic-on"; autoWatchTimer = setInterval(() => { if (!window.isSpeaking && visionStream) analyzeCameraNow("1 line mein batayein samne kya hai."); }, 18000); }
-  }
-  async function analyzeCameraNow(questionText) {
-    const video = document.getElementById("visionVideo");
-    if (!visionStream || video.readyState < 2) { await openVisionCamera(true, questionText); return; }
-    const snap = document.createElement("canvas"); snap.width = 360; snap.height = 270;
-    snap.getContext("2d").drawImage(video, 0, 0, 360, 270);
-    try {
-      const res = await fetch("https://text.pollinations.ai/openai", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "openai", max_tokens: 130, messages: [{ role: "user", content: [{ type: "text", text: "Roman Urdu only. " + questionText }, { type: "image_url", image_url: { url: snap.toDataURL("image/jpeg", 0.55) } }] }] })
-      });
+      const res = await fetch("https://text.pollinations.ai/openai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: "openai", max_tokens: 180, messages: [{ role: "user", content: [{ type: "text", text: "Roman Urdu only. Fabric type, probable brand/style, market PKR price, and suggested Daraz sale price for AKR COLLECTION." }, { type: "image_url", image_url: { url: snap.toDataURL("image/jpeg", 0.6) } }] }] }) });
       const d = await res.json();
       const txt = d?.choices?.[0]?.message?.content;
       if (txt && !/Free limit reached|pollinations\.ai/i.test(txt)) { speak(txt.replace(/\*/g, "").trim(), "love"); return; }
     } catch (e) {}
-    speak("Camera jaiza abhi slow hai Shahzada.", "sad");
+    speak("Kapra analysis abhi busy hai.", "sad");
+  }
+  function generateAIPic(customPrompt) {
+    const p = (customPrompt || document.getElementById("imgPromptInput").value || "").trim();
+    if (!p) { speak("Pehle prompt likhein.", "love"); return; }
+    const img = new Image(); img.crossOrigin = "anonymous";
+    img.onload = () => { currentStudioImg = img; studioCanvas.width = img.width; studioCanvas.height = img.height; sCtx.filter = "none"; sCtx.drawImage(img, 0, 0); studioCanvas.style.display = "block"; document.getElementById("editToolsRow").style.display = "flex"; speak("AI pic tayyar hai!", "love"); };
+    img.src = "https://image.pollinations.ai/prompt/" + encodeURIComponent(p + ", photorealistic") + "?width=512&height=512&nologo=true&seed=" + Math.floor(Math.random() * 99999);
+  }
+  function loadEditPhoto(e) {
+    const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+    r.onload = ev => { const img = new Image(); img.onload = () => { currentStudioImg = img; studioCanvas.width = img.width; studioCanvas.height = img.height; sCtx.filter = "none"; sCtx.drawImage(img, 0, 0); studioCanvas.style.display = "block"; document.getElementById("editToolsRow").style.display = "flex"; speak("Photo load ho gayi hai.", "love"); }; img.src = ev.target.result; };
+    r.readAsDataURL(f);
+  }
+  function applyStudioFilter(t) { if (!currentStudioImg.src) return; sCtx.clearRect(0, 0, studioCanvas.width, studioCanvas.height); sCtx.filter = t === "bright" ? "brightness(1.22)" : t === "vivid" ? "saturate(1.45)" : "grayscale(100%)"; sCtx.drawImage(currentStudioImg, 0, 0); sCtx.filter = "none"; }
+  function addBrandStamp() { if (!currentStudioImg.src) return; const w = studioCanvas.width, h = studioCanvas.height; sCtx.fillStyle = "rgba(7,13,23,0.72)"; sCtx.fillRect(0, h - 55, w, 55); sCtx.fillStyle = "#22d3ee"; sCtx.font = "bold 20px sans-serif"; sCtx.textAlign = "center"; sCtx.fillText("AKR COLLECTION", w / 2, h - 20); }
+  function downloadStudioPic() { if (!currentStudioImg.src) return; const a = document.createElement("a"); a.download = "StonicAI.png"; a.href = studioCanvas.toDataURL("image/png"); a.click(); }
+  async function createVideoFromPhoto(recordVoice) {
+    if (!currentStudioImg.src || typeof MediaRecorder === "undefined") return;
+    const vCanvas = document.createElement("canvas"); vCanvas.width = 540; vCanvas.height = 540; const vCtx = vCanvas.getContext("2d");
+    const tracks = [...vCanvas.captureStream(24).getVideoTracks()];
+    let micStream = null;
+    if (recordVoice && navigator.mediaDevices?.getUserMedia) { try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true }); tracks.push(...micStream.getAudioTracks()); } catch (e) {} }
+    const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: "video/webm" }); const chunks = [];
+    rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    rec.onstop = () => { if (micStream) micStream.getTracks().forEach(t => t.stop()); const url = URL.createObjectURL(new Blob(chunks, { type: "video/webm" })); const vid = document.getElementById("videoPreview"), dl = document.getElementById("videoDownloadLink"); vid.src = url; vid.style.display = "block"; dl.href = url; dl.style.display = "inline-block"; speak("Video tayyar hai!", "love"); };
+    const startT = performance.now(); rec.start();
+    function frame(now) { const p = Math.min((now - startT) / (recordVoice ? 6500 : 4500), 1); vCtx.save(); vCtx.translate(270, 270); vCtx.scale(1 + p * 0.14, 1 + p * 0.14); vCtx.drawImage(currentStudioImg, -270, -270, 540, 540); vCtx.restore(); if (p < 1) requestAnimationFrame(frame); else rec.stop(); }
+    requestAnimationFrame(frame);
   }
 
-  function startAyoumeAutoMode() {
-    ayoumeAutoActive = true; window.autoMic = true;
-    document.getElementById("ayoumeTabBtn").className = "pill mic-on"; document.getElementById("ayoumeTabBtn").innerText = "🟢 Ayoume Auto ON";
-    document.getElementById("ayoumeLog").innerText = "Status: ACTIVE — Ayoume khul rahi hai.";
-    speak("Ayoume Auto Mode ON kar diya hai Shahzada.", "love", () => { openMobileApp("ayoume"); setTimeout(window.startNativeMic, 1500); });
+  let visionStream = null, cameraFacing = "environment", autoWatchTimer = null;
+  async function openVisionCamera(autoScanAfter = false, q = "") {
+    document.querySelectorAll(".sub-panel").forEach(p => p.classList.remove("open")); document.getElementById("visionPanel").classList.add("open");
+    const v = document.getElementById("visionVideo");
+    try { if (visionStream) visionStream.getTracks().forEach(t => t.stop()); visionStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: cameraFacing }, audio: false }); v.srcObject = visionStream; await v.play(); if (autoScanAfter) setTimeout(() => analyzeCameraNow(q), 1200); } catch (e) { speak("Camera permission nahi mili.", "sad"); }
   }
-  function stopAyoumeAutoMode() {
-    ayoumeAutoActive = false;
-    document.getElementById("ayoumeTabBtn").className = "pill active"; document.getElementById("ayoumeTabBtn").innerText = "🎙 Ayoume Auto";
-    document.getElementById("ayoumeLog").innerText = "Status: OFF";
-    speak("Ayoume Auto Mode band kar diya hai.", "love");
-  }
-  function handleAyoumeVisitorSpeech(transcript) {
-    const q = transcript.toLowerCase();
-    document.getElementById("ayoumeLog").innerText = "Suna: " + transcript;
-    if (q.includes("ayoume auto off") || q.includes("auto mode band")) { stopAyoumeAutoMode(); return; }
-    if (q.includes("shahzada") || q.includes("شہزادہ") || q.includes("kon ho") || q.includes("kaun ho")) {
-      saveMemory("Ayoume par kisi ne poocha: " + transcript);
-      speak("Main Shahzada ki personal assistant hoon. Shahzada is waqt off hain, aapka paigham note kar liya hai.", "love");
-    } else if (window.autoMic) setTimeout(window.startNativeMic, 900);
+  function switchCameraFacing() { cameraFacing = cameraFacing === "environment" ? "user" : "environment"; openVisionCamera(false); }
+  function stopVisionCamera() { if (autoWatchTimer) clearInterval(autoWatchTimer); if (visionStream) visionStream.getTracks().forEach(t => t.stop()); document.getElementById("visionPanel").classList.remove("open"); }
+  function toggleAutoWatch() { const b = document.getElementById("autoWatchBtn"); if (autoWatchTimer) { clearInterval(autoWatchTimer); autoWatchTimer = null; b.innerText = "⏱ Auto Watch: OFF"; } else { b.innerText = "⏱ Auto Watch: ON"; autoWatchTimer = setInterval(() => { if (!window.isSpeaking && visionStream) analyzeCameraNow("1 line mein jaiza."); }, 18000); } }
+  async function analyzeCameraNow(q) {
+    const v = document.getElementById("visionVideo"); if (!visionStream || v.readyState < 2) { await openVisionCamera(true, q); return; }
+    const snap = document.createElement("canvas"); snap.width = 360; snap.height = 270; snap.getContext("2d").drawImage(v, 0, 0, 360, 270);
+    try { const res = await fetch("https://text.pollinations.ai/openai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: "openai", max_tokens: 130, messages: [{ role: "user", content: [{ type: "text", text: "Roman Urdu only. " + q }, { type: "image_url", image_url: { url: snap.toDataURL("image/jpeg", 0.55) } }] }] }) }); const d = await res.json(); const t = d?.choices?.[0]?.message?.content; if (t && !/Free limit reached|pollinations\.ai/i.test(t)) { speak(t.replace(/\*/g, "").trim(), "love"); return; } } catch (e) {}
+    speak("Camera jaiza slow hai.", "sad");
   }
 
-  let selectedFemaleVoice = null;
-  function loadBestFemaleVoice() {
-    if (!("speechSynthesis" in window)) return;
-    const voices = window.speechSynthesis.getVoices();
-    if (!voices || !voices.length) return;
-    selectedFemaleVoice = voices.find(v => (v.lang.includes("hi-IN") || v.lang.includes("en-IN") || v.lang.includes("ur")) && /female|lekha|aditi|google/i.test(v.name)) || voices[0];
-  }
-  if ("speechSynthesis" in window) { loadBestFemaleVoice(); window.speechSynthesis.onvoiceschanged = loadBestFemaleVoice; }
+  function startAyoumeAutoMode() { ayoumeAutoActive = true; document.getElementById("ayoumeTabBtn").innerText = "🟢 Ayoume Auto ON"; speak("Ayoume Auto ON kar diya hai.", "love", () => openMobileApp("ayoume")); }
+  function stopAyoumeAutoMode() { ayoumeAutoActive = false; document.getElementById("ayoumeTabBtn").innerText = "🎙 Ayoume Auto"; speak("Ayoume Auto OFF.", "love"); }
+  function handleAyoumeVisitorSpeech(t) { if (t.toLowerCase().includes("shahzada") || t.toLowerCase().includes("kon ho")) { saveMemory("Ayoume: " + t); speak("Main Shahzada ki personal assistant hoon.", "love"); } }
 
-  function setApiKey() {
-    const k = prompt("Apni Groq API Key yahan paste karein (gsk_...):", apiKey);
-    if (k !== null && k.trim()) { apiKey = k.replace(/\s+/g, ""); activeGroqModel = ""; localStorage.setItem("stonic_gemini_key", apiKey); speak("API Key save ho gayi hai Shahzada.", "love"); }
-  }
-  function saveMemory(fact) {
-    if (!fact || fact.length < 3) return;
-    if (!userMemories.includes(fact)) { userMemories.push(fact); if (userMemories.length > 20) userMemories.shift(); localStorage.setItem("stonic_memories", JSON.stringify(userMemories)); }
-  }
-  function showMemories() { speak(userMemories.length ? "Yaadein: " + userMemories.slice(-5).join(" | ") : "Abhi koi khaas yaad save nahi hai.", "love"); }
-
-  function setMoodUI(mood) {
-    const badge = document.getElementById("moodBadge");
-    if (mood === "angry") { badge.innerText = "😤 Meetha Ghussa"; badge.style.borderColor = "#f59e0b"; badge.style.color = "#fcd34d"; }
-    else if (mood === "sad") { badge.innerText = "🥺 Fikr & Hamdardi"; badge.style.borderColor = "#38bdf8"; badge.style.color = "#7dd3fc"; }
-    else { badge.innerText = "💖 Pyar & Care"; badge.style.borderColor = "#22d3ee"; badge.style.color = "#67e8f9"; }
-  }
-
-  function finishSpeaking(cb) {
-    window.isSpeaking = false; lastSpeakEndTime = Date.now();
-    document.getElementById("avatarContainer").classList.remove("speaking-active");
-    document.getElementById("statusText").innerText = window.autoMic ? "Mic Ready - Sun rahi hoon..." : "Mic Paused";
-    if (cb) cb(); else if (window.autoMic) setTimeout(window.startNativeMic, 1200);
-  }
-
+  function setApiKey() { const k = prompt("Groq API Key:", apiKey); if (k && k.trim()) { apiKey = k.replace(/\s+/g, ""); activeGroqModel = ""; localStorage.setItem("stonic_gemini_key", apiKey); speak("Key save ho gayi.", "love"); } }
+  function saveMemory(f) { if (f && !userMemories.includes(f)) { userMemories.push(f); localStorage.setItem("stonic_memories", JSON.stringify(userMemories)); } }
+  function showMemories() { speak(userMemories.length ? userMemories.slice(-5).join(" | ") : "Koi yaad save nahi hai.", "love"); }
+  function setMoodUI(m) { const b = document.getElementById("moodBadge"); b.innerText = m === "angry" ? "😤 Meetha Ghussa" : m === "sad" ? "🥺 Fikr & Hamdardi" : "💖 Pyar & Care"; }
+  function finishSpeaking(cb) { window.isSpeaking = false; lastSpeakEndTime = Date.now(); document.getElementById("avatarContainer").classList.remove("speaking-active"); document.getElementById("statusText").innerText = window.autoMic ? "Mic Ready" : "Mic Paused"; if (cb) cb(); else if (window.autoMic) setTimeout(window.startNativeMic, 1200); }
   function speak(text, mood = "love", cb = null) {
-    setMoodUI(mood);
-    document.getElementById("responseBox").innerText = text;
-    document.getElementById("statusText").innerText = "Bol rahi hoon...";
-    window.isSpeaking = true;
-    document.getElementById("avatarContainer").classList.add("speaking-active");
-    if (window.AndroidInterface && window.AndroidInterface.stopMic) window.AndroidInterface.stopMic();
-    const cleanSpeech = text.replace(/[\u{1F600}-\u{1F6FF}]/gu, "").trim();
-
+    setMoodUI(mood); document.getElementById("responseBox").innerText = text; document.getElementById("statusText").innerText = "Bol rahi hoon..."; window.isSpeaking = true; document.getElementById("avatarContainer").classList.add("speaking-active");
+    if (window.AndroidInterface?.stopMic) window.AndroidInterface.stopMic();
+    const clean = text.replace(/[\u{1F600}-\u{1F6FF}]/gu, "").trim();
     if ("speechSynthesis" in window && window.speechSynthesis.getVoices().length > 0) {
-      loadBestFemaleVoice(); window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(cleanSpeech);
-      if (selectedFemaleVoice) utter.voice = selectedFemaleVoice;
-      utter.lang = selectedFemaleVoice ? selectedFemaleVoice.lang : "hi-IN";
-      utter.rate = mood === "angry" ? 1.04 : 0.94; utter.pitch = mood === "angry" ? 1.15 : 1.08;
-      let done = false;
-      const t = setTimeout(() => { if (!done) { done = true; finishSpeaking(cb); } }, Math.min(Math.max(cleanSpeech.length * 90, 2500), 14000));
-      utter.onend = () => { if (!done) { done = true; clearTimeout(t); finishSpeaking(cb); } };
-      utter.onerror = () => { if (!done) { done = true; clearTimeout(t); if (window.AndroidInterface?.speakReal) window.AndroidInterface.speakReal(cleanSpeech); setTimeout(() => finishSpeaking(cb), 2500); } };
-      window.speechSynthesis.speak(utter); return;
+      window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(clean); u.rate = mood === "angry" ? 1.04 : 0.94; u.pitch = 1.08;
+      let done = false; const t = setTimeout(() => { if (!done) { done = true; finishSpeaking(cb); } }, Math.min(Math.max(clean.length * 90, 2500), 14000));
+      u.onend = () => { if (!done) { done = true; clearTimeout(t); finishSpeaking(cb); } }; u.onerror = () => { if (!done) { done = true; clearTimeout(t); finishSpeaking(cb); } };
+      window.speechSynthesis.speak(u); return;
     }
-    if (window.AndroidInterface?.speakReal) { window.AndroidInterface.speakReal(cleanSpeech); setTimeout(() => finishSpeaking(cb), Math.min(Math.max(cleanSpeech.length * 82, 2200), 13000)); }
-    else setTimeout(() => finishSpeaking(cb), 2500);
+    if (window.AndroidInterface?.speakReal) { window.AndroidInterface.speakReal(clean); setTimeout(() => finishSpeaking(cb), 2500); } else setTimeout(() => finishSpeaking(cb), 2500);
   }
 
-  function openMobileApp(appNameRaw) {
-    const name = (appNameRaw || "").toLowerCase().trim();
-    const appMap = [
-      { keys: ["ayoume", "آئی او ایم"], pkg: "", url: "", label: "Ayoume", searchByLabel: "ayoume" },
-      { keys: ["daraz seller", "seller center"], pkg: "com.daraz.seller", url: "https://sellercenter.daraz.pk/", label: "Daraz Seller Center", searchByLabel: "seller" },
-      { keys: ["daraz", "دراز"], pkg: "com.daraz.android", url: "https://www.daraz.pk/", label: "Daraz", searchByLabel: "daraz" },
-      { keys: ["whatsapp", "واٹس ایپ"], pkg: "com.whatsapp", url: "https://wa.me/", label: "WhatsApp", searchByLabel: "whatsapp" },
-      { keys: ["tiktok", "ٹک ٹاک"], pkg: "com.zhiliaoapp.musically", url: "https://www.tiktok.com/", label: "TikTok", searchByLabel: "tiktok" }
-    ];
-    for (const app of appMap) {
-      if (app.keys.some(k => name.includes(k))) {
-        if (window.AndroidInterface?.openApp && app.pkg && window.AndroidInterface.openApp(app.pkg)) return app.label;
-        if (window.AndroidInterface?.openAppByName && app.searchByLabel) { window.AndroidInterface.openAppByName(app.searchByLabel); return app.label; }
-        if (app.url) { window.open(app.url, "_blank"); return app.label; }
-      }
-    }
+  function openMobileApp(raw) {
+    const n = (raw || "").toLowerCase();
+    if (n.includes("daraz")) { if (window.AndroidInterface?.openApp && window.AndroidInterface.openApp("com.daraz.seller")) return "Daraz Seller"; window.open("https://sellercenter.daraz.pk/", "_blank"); return "Daraz Seller"; }
+    if (n.includes("ayoume") && window.AndroidInterface?.openAppByName) { window.AndroidInterface.openAppByName("ayoume"); return "Ayoume"; }
     return false;
   }
 
-  function getInstantLocalReply(cmd) {
-    const q = cmd.toLowerCase();
-    if (q.includes("salam") || q.includes("سلام") || q === "hi" || q === "hello") return { text: "Walaikum Assalam mere Shahzada! Kya haal hain?", mood: "love" };
-    if (q.includes("time kya") || q.includes("waqt kya")) return { text: "Shahzada, abhi " + new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }) + " ho rahe hain.", mood: "love" };
-    if (q.includes("bas") || q.includes("chup")) return { text: "Ji Shahzada, chup ho gayi hoon.", mood: "love" };
-    return null;
-  }
-
-  async function askRealAI(userPrompt) {
-    const instant = getInstantLocalReply(userPrompt);
-    if (instant) { speak(instant.text, instant.mood); return; }
-    if (!apiKey) { speak("Shahzada, upar Key button daba kar apni Groq API key paste karein!", "love"); return; }
-    document.getElementById("responseBox").innerText = "Soch rahi hoon...";
+  async function askRealAI(promptText) {
+    if (!apiKey) { speak("Key button daba kar Groq API key paste karein.", "love"); return; }
     try {
       if (!activeGroqModel) {
-        const mRes = await fetch("https://api.groq.com/openai/v1/models", { headers: { "Authorization": "Bearer " + apiKey } });
+        const mRes = await fetch("https://api.groq.com/openai/v1/models", { headers: { Authorization: "Bearer " + apiKey } });
         const mData = await mRes.json();
-        const chatModels = (mData?.data || []).map(m => m.id).filter(id => !/whisper|guard|tts|embed|orpheus|playai|vision|safeguard/i.test(id));
-        activeGroqModel = chatModels.find(id => id.includes("gpt-oss-20b")) || chatModels.find(id => id.includes("qwen")) || chatModels[0] || "";
+        const models = (mData?.data || []).map(m => m.id).filter(id => !/whisper|guard|tts|embed|orpheus|playai|vision|safeguard/i.test(id));
+        activeGroqModel = models.find(id => id.includes("gpt-oss-20b")) || models.find(id => id.includes("qwen")) || models[0] || "";
       }
-      const payload = { model: activeGroqModel, max_tokens: 450, messages: [{ role: "system", content: "Reply in 1 short Roman Urdu sentence. Caring personal assistant for Shahzada." }, { role: "user", content: userPrompt }] };
+      const payload = { model: activeGroqModel, max_tokens: 450, messages: [{ role: "system", content: "Reply in 1 short Roman Urdu sentence. Caring assistant for Shahzada." }, { role: "user", content: promptText }] };
       if (activeGroqModel.includes("gpt-oss")) payload.reasoning_effort = "low";
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey }, body: JSON.stringify(payload) });
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiKey }, body: JSON.stringify(payload) });
       const d = await res.json();
       const txt = (d?.choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
       if (txt) { speak(txt, "love"); return; }
-      activeGroqModel = "";
-      speak("Groq Error: " + (d?.error?.message || "Jawab khali aaya."), "sad");
+      activeGroqModel = ""; speak("Groq Error: " + (d?.error?.message || "Khali jawab."), "sad");
     } catch (e) { speak("Network Error: " + e.message, "sad"); }
   }
 
-  function handleCommand(rawCmd) {
-    lastActivityTime = Date.now();
-    trackWorkloadAndCheckRest();
-    const cmd = (rawCmd || "").trim();
-    if (!cmd) return;
-    document.getElementById("hubLabel").innerText = cmd.toUpperCase();
+  function handleCommand(raw) {
+    lastActivityTime = Date.now(); trackWorkloadAndCheckRest();
+    const cmd = (raw || "").trim(); if (!cmd) return;
     const q = cmd.toLowerCase();
-
-    const ledgerMatch = q.match(/\b(sale|purchase|khareed|farokht)\b\s+(\d+)\s*(.*)/i);
-    if (ledgerMatch) {
-      const t = (ledgerMatch[1] === "sale" || ledgerMatch[1] === "farokht") ? "sale" : "purchase";
-      addLedgerEntry(t, ledgerMatch[3] || "Suit", Number(ledgerMatch[2]));
-      return;
-    }
-    if (q.includes("hisab") || q.includes("profit") || q.includes("loss") || q.includes("report")) { speakLedgerReport(); return; }
-    if (q.includes("power off") || q.includes("shut down") || q.includes("laptop off") || q.includes("phone off") || q.includes("sleep")) { requestDevicePowerOff(); return; }
-    if (q.includes("kapra") || q.includes("brand") || q.includes("price")) { togglePanel("studioPanel"); analyzeFabricPhoto(); return; }
-    if (q.includes("video banao")) { togglePanel("studioPanel"); createVideoFromPhoto(q.includes("awaaz") || q.includes("voice")); return; }
+    const lm = q.match(/\b(sale|purchase|khareed|farokht)\b\s+(\d+)\s*(.*)/i);
+    if (lm) { addLedgerEntry((lm[1] === "sale" || lm[1] === "farokht") ? "sale" : "purchase", lm[3] || "Suit", Number(lm[2])); return; }
+    if (q.includes("hisab") || q.includes("profit") || q.includes("loss")) { speakLedgerReport(); return; }
+    if (q.includes("power off") || q.includes("shut down") || q.includes("sleep")) { requestDevicePowerOff(); return; }
+    if (q.includes("screen watch")) { toggleScreenWatch(); return; }
+    if (q.includes("kapra")) { togglePanel("studioPanel"); analyzeFabricPhoto(); return; }
     if (q.includes("ayoume auto")) { startAyoumeAutoMode(); return; }
-    if (q.includes("kholo") || q.includes("open")) { const opened = openMobileApp(cmd); if (opened) { speak("Ji Shahzada, " + opened + " khol rahi hoon.", "love"); return; } }
+    if (q.includes("kholo") || q.includes("open")) { const app = openMobileApp(cmd); if (app) { speak(app + " khol rahi hoon.", "love"); return; } }
     askRealAI(cmd);
   }
 
-  function submitInput() {
-    const input = document.getElementById("cmdInput");
-    const val = input.value.trim(); if (!val) return;
-    input.value = "";
-    if (ayoumeAutoActive) handleAyoumeVisitorSpeech(val); else handleCommand(val);
-  }
-
-  function toggleMic() {
-    window.autoMic = !window.autoMic;
-    const btn = document.getElementById("micToggle");
-    btn.className = window.autoMic ? "pill mic-on" : "pill";
-    btn.innerText = window.autoMic ? "● Auto Mic ON" : "○ Auto Mic OFF";
-    if (window.autoMic && window.AndroidInterface?.startMic) window.AndroidInterface.startMic();
-    else if (!window.autoMic && window.AndroidInterface?.stopMic) window.AndroidInterface.stopMic();
-  }
-
-  window.onNativeSpeech = (t) => {
-    lastActivityTime = Date.now();
-    if (window.isSpeaking || (Date.now() - lastSpeakEndTime < 1100)) return;
-    if ((t || "").trim().length >= 2) {
-      if (ayoumeAutoActive) handleAyoumeVisitorSpeech(t.trim()); else handleCommand(t.trim());
-    }
-  };
+  function submitInput() { const i = document.getElementById("cmdInput"); const v = i.value.trim(); if (!v) return; i.value = ""; if (ayoumeAutoActive) handleAyoumeVisitorSpeech(v); else handleCommand(v); }
+  function toggleMic() { window.autoMic = !window.autoMic; const b = document.getElementById("micToggle"); b.className = window.autoMic ? "pill mic-on" : "pill"; b.innerText = window.autoMic ? "● Auto Mic ON" : "○ Auto Mic OFF"; }
+  window.onNativeSpeech = t => { lastActivityTime = Date.now(); if (window.isSpeaking || Date.now() - lastSpeakEndTime < 1100) return; if ((t || "").trim().length >= 2) { if (ayoumeAutoActive) handleAyoumeVisitorSpeech(t.trim()); else handleCommand(t.trim()); } };
   window.startNativeMic = () => { if (window.autoMic && !window.isSpeaking && window.AndroidInterface?.startMic) window.AndroidInterface.startMic(); };
   function manualMicTrigger() { lastActivityTime = Date.now(); window.isSpeaking = false; lastSpeakEndTime = 0; if (window.AndroidInterface?.startMic) window.AndroidInterface.startMic(); }
 
-  function loadBookFile(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { document.getElementById("bookText").value = ev.target.result; speak("Kitab load ho gayi.", "love"); }; r.readAsText(f); }
-  function startBookReading() { const raw = document.getElementById("bookText").value.trim(); if (!raw) { speak("Pehle book text paste karein.", "love"); return; } bookChunks = raw.split(/[.!?\n۔]+/).map(s => s.trim()).filter(Boolean); bookIndex = 0; readingBook = true; readNextBookChunk(); }
-  function readNextBookChunk() { if (!readingBook || bookIndex >= bookChunks.length) { readingBook = false; speak("Kitab khatam ho gayi.", "love"); return; } speak(bookChunks[bookIndex++], "love", () => { if (readingBook) setTimeout(readNextBookChunk, 450); }); }
-  function stopBookReading() { readingBook = false; if ("speechSynthesis" in window) window.speechSynthesis.cancel(); window.isSpeaking = false; speak("Kitab rok di hai.", "love"); }
+  function loadBookFile(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { document.getElementById("bookText").value = ev.target.result; }; r.readAsText(f); }
+  function startBookReading() { const raw = document.getElementById("bookText").value.trim(); if (!raw) return; bookChunks = raw.split(/[.!?\n۔]+/).map(s => s.trim()).filter(Boolean); bookIndex = 0; readingBook = true; readNextBookChunk(); }
+  function readNextBookChunk() { if (!readingBook || bookIndex >= bookChunks.length) { readingBook = false; return; } speak(bookChunks[bookIndex++], "love", () => { if (readingBook) setTimeout(readNextBookChunk, 450); }); }
+  function stopBookReading() { readingBook = false; if ("speechSynthesis" in window) window.speechSynthesis.cancel(); window.isSpeaking = false; }
 
-  window.onload = () => {
-    loadRoutineUI();
-    renderLedger();
-    initBatteryWatchdog();
-    if (window.autoMic) setTimeout(window.startNativeMic, 1000);
-  };
+  window.onload = () => { loadRoutineUI(); renderLedger(); initBatteryWatchdog(); if (window.autoMic) setTimeout(window.startNativeMic, 1000); };
 </script>
 </body>
 </html>
