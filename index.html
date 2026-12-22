@@ -48,6 +48,7 @@
     .panel-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     #studioCanvas { width: 100%; max-height: 230px; object-fit: contain; border-radius: 10px; border: 1px solid #1e2d45; background: #050911; display: none; }
     #visionVideo { width: 100%; max-height: 210px; border-radius: 10px; border: 1px solid #22d3ee; background: #000; object-fit: cover; }
+    #videoPreview { width: 100%; max-height: 210px; border-radius: 10px; border: 1px solid #10b981; background: #000; display: none; margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -55,6 +56,7 @@
   <div class="card topbar">
     <div class="brand"><span class="brand-dot"></span> StonicAI</div>
     <button id="micToggle" class="pill mic-on" onclick="toggleMic()">● Auto Mic ON</button>
+    <button id="askToggle" class="pill active" onclick="toggleProactiveAsk()">💬 Auto Sawal ON</button>
     <button class="pill active" onclick="setApiKey()">🔑 Key</button>
   </div>
 
@@ -77,7 +79,7 @@
     <div class="tabs">
       <span class="pill active" id="ayoumeTabBtn" onclick="togglePanel('ayoumePanel')">🎙 Ayoume Auto</span>
       <span class="pill" onclick="openVisionCamera()">👁 Camera Jaiza</span>
-      <span class="pill" onclick="togglePanel('studioPanel')">🎨 AI Pic & Edit</span>
+      <span class="pill" onclick="togglePanel('studioPanel')">🎨 AI Pic & Video</span>
       <span class="pill" onclick="togglePanel('bookPanel')">📖 Book Suno</span>
       <span class="pill" onclick="handleCommand('daraz seller center kholo')">🛍 Daraz</span>
       <span class="pill" onclick="showMemories()">🧠 Yaadein</span>
@@ -87,7 +89,7 @@
     <div class="sub-panel" id="ayoumePanel">
       <div style="font-size:12px; color:#6ee7b7; font-weight:700;">🎙 Ayoume App Auto-Reply (Jab Shahzada Off Hon):</div>
       <div style="font-size:11.5px; color:#cbd5e1; line-height:1.4;">
-        Is mode ko ON karne par <b>Ayoume</b> app khul jayegi. Jab bhi koi <b>"Shahzada"</b> ka naam le kar kuch poochega ya poochega <b>"Aap kaun ho?"</b>, to main khud jawab doongi: <i>"Main Shahzada ki personal assistant hoon..."</i>
+        Is mode ko ON karne par <b>Ayoume</b> app khul jayegi. Jab bhi koi <b>"Shahzada"</b> ka naam le kar kuch poochega ya poochega <b>"Aap kaun ho?"</b>, to main khud jawab doongi.
       </div>
       <div class="panel-row">
         <button class="pill mic-on" id="ayoumeStartBtn" onclick="startAyoumeAutoMode()">▶ Ayoume Kholo & Auto ON</button>
@@ -110,15 +112,15 @@
       </div>
     </div>
 
-    <!-- AI Pic Generator & Photo Editor Panel -->
+    <!-- AI Pic Generator, Photo Editor & Photo-to-Video Studio -->
     <div class="sub-panel" id="studioPanel">
-      <div style="font-size:12px; color:#7dd3fc; font-weight:600;">🎨 Free AI Image Banayein Ya Gallery Photo Edit Karein:</div>
+      <div style="font-size:12px; color:#7dd3fc; font-weight:600;">🎨 Photo Se Video (Aapki Awaaz / Text Ke Saath) & Edit:</div>
       <div class="panel-row">
-        <input type="text" id="imgPromptInput" placeholder="Tasveer likhein (e.g. AKR Collection luxury khadar suit)..." />
+        <input type="text" id="imgPromptInput" placeholder="Video caption / AI prompt (e.g. AKR Collection luxury khadar suit)..." />
         <button class="pill mic-on" onclick="generateAIPic()">✨ AI Pic Banao</button>
       </div>
       <div class="panel-row">
-        <span style="font-size:11.5px; color:#94a3b8;">Ya Photo Upload Karein:</span>
+        <span style="font-size:11.5px; color:#94a3b8;">Photo Upload:</span>
         <input type="file" accept="image/*" onchange="loadEditPhoto(event)" style="font-size:11px; color:#cbd5e1;" />
       </div>
       <canvas id="studioCanvas"></canvas>
@@ -128,7 +130,11 @@
         <button class="pill" onclick="applyStudioFilter('bw')">🖤 B&W</button>
         <button class="pill" onclick="addBrandStamp()">🏷 AKR Logo</button>
         <button class="pill mic-on" onclick="downloadStudioPic()">⬇ Save Pic</button>
+        <button class="pill active" id="makeVideoBtn" onclick="createVideoFromPhoto(false)">🎬 Video Banao (Text)</button>
+        <button class="pill mic-on" id="makeVoiceVideoBtn" onclick="createVideoFromPhoto(true)">🎙 Meri Awaaz Mein Video</button>
       </div>
+      <video id="videoPreview" controls playsinline></video>
+      <a id="videoDownloadLink" style="display:none; font-size:12px; color:#6ee7b7;" download="StonicAI_Video.webm">⬇ Video Download Karein</a>
     </div>
 
     <!-- Book Reader Panel -->
@@ -143,7 +149,7 @@
     </div>
 
     <div class="hub-screen">
-      <div class="hub-label" id="hubLabel">STONIC AI v20 READY</div>
+      <div class="hub-label" id="hubLabel">STONIC AI v21 STUDIO + BATTERY</div>
       <svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none">
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#22d3ee" stroke-width="2.5" />
       </svg>
@@ -161,6 +167,9 @@
 <script>
   window.autoMic = true;
   window.isSpeaking = false;
+  let proactiveAskEnabled = true;
+  let lastActivityTime = Date.now();
+  let lowBatteryAnnounced = false;
   let ayoumeAutoActive = false;
   let lastSpeakEndTime = 0;
   let lastSmsSender = localStorage.getItem("stonic_last_sender") || "";
@@ -313,71 +322,91 @@
   requestAnimationFrame(renderHologramFrame);
 
   // ==========================================
+  // BATTERY WATCHDOG (MOBILE + LAPTOP)
+  // ==========================================
+  async function initBatteryWatchdog() {
+    if (!("getBattery" in navigator)) return;
+    try {
+      const battery = await navigator.getBattery();
+      const checkBattery = () => {
+        const pct = Math.round(battery.level * 100);
+        if (battery.charging) {
+          lowBatteryAnnounced = false;
+          return;
+        }
+        if (pct <= 20 && !lowBatteryAnnounced && !window.isSpeaking) {
+          lowBatteryAnnounced = true;
+          speak("Shahzada, battery low ho gayi hai, sirf " + pct + " percent baqi hai, phone ya laptop charge kar lein!", "angry");
+        }
+      };
+      checkBattery();
+      battery.addEventListener("levelchange", checkBattery);
+      battery.addEventListener("chargingchange", checkBattery);
+      setInterval(checkBattery, 60000);
+    } catch (e) {}
+  }
+
+  // ==========================================
+  // PROACTIVE HUMAN-LIKE QUESTIONS
+  // ==========================================
+  const proactiveQuestions = [
+    "Shahzada, aaj AKR Collection ke Khadar suits ki kaun si nayi listing lagani hai?",
+    "Kya aapne Ayoume Auto ON kar liya hai ya abhi aap khud online hain?",
+    "Aapke index.html aur voice assistant mein koi naya feature try karna hai kya?",
+    "Shahzada, thori break le lein ya abhi koi aur kaam shuru karna hai?"
+  ];
+  let proactiveIdx = 0;
+
+  function toggleProactiveAsk() {
+    proactiveAskEnabled = !proactiveAskEnabled;
+    const btn = document.getElementById("askToggle");
+    btn.className = proactiveAskEnabled ? "pill active" : "pill";
+    btn.innerText = proactiveAskEnabled ? "💬 Auto Sawal ON" : "💬 Auto Sawal OFF";
+    speak(proactiveAskEnabled ? "Ab main khud bhi sawal poochti rahoongi Shahzada." : "Auto Sawal band kar diya hai.", "love");
+  }
+
+  setInterval(() => {
+    if (!proactiveAskEnabled || ayoumeAutoActive || window.isSpeaking || readingBook) return;
+    if (Date.now() - lastActivityTime > 90000) {
+      lastActivityTime = Date.now();
+      const q = proactiveQuestions[proactiveIdx % proactiveQuestions.length];
+      proactiveIdx++;
+      speak(q, "love");
+    }
+  }, 15000);
+
+  // ==========================================
   // SMART LOCAL FAST-BRAIN (0 KB Internet — Fori Jawab!)
   // ==========================================
   function getInstantLocalReply(cmd) {
     const q = cmd.toLowerCase();
 
     if (q.includes("bas bas") || q.includes("بس بس") || q.includes("chup") || q.includes("چپ") || q.includes("ruk jao") || q.includes("رک جاؤ") || q.includes("اوکے اوکے")) {
-      return {
-        text: "Ji Shahzada, chup ho gayi hoon. Jab zaroorat ho bas awaaz de dijiyega!",
-        mood: "love"
-      };
+      return { text: "Ji Shahzada, chup ho gayi hoon. Jab zaroorat ho bas awaaz de dijiyega!", mood: "love" };
     }
-
     if (q.includes("dimagh kharab") || q.includes("دماغ خراب") || q.includes("bakwas") || q.includes("pagal") || q.includes("پاگل") || q.includes("gussa")) {
-      return {
-        text: "Maaf kar dein Shahzada! Apna dimagh kharab na karein, ab main bilkul seedha aur tez kaam karungi — hukam karein kya karna hai?",
-        mood: "sad"
-      };
+      return { text: "Maaf kar dein Shahzada! Apna dimagh kharab na karein, ab main bilkul seedha aur tez kaam karungi — hukam karein kya karna hai?", mood: "sad" };
     }
-
     if (q.includes("salam") || q.includes("سلام") || q === "hello" || q === "hi" || q.includes("hello stonic")) {
-      return {
-        text: "Walaikum Assalam mere Shahzada! Kaisi tabiyat hai aapki? Bataiye main kya khidmat karun?",
-        mood: "love"
-      };
+      return { text: "Walaikum Assalam mere Shahzada! Kaisi tabiyat hai aapki? Bataiye main kya khidmat karun?", mood: "love" };
     }
-
     if (q.includes("kaisi ho") || q.includes("کیسی ہو") || q.includes("kya hal") || q.includes("کیا حال") || q.includes("theek ho")) {
-      return {
-        text: "Main bilkul theek hoon Shahzada, bas aapki aawaz sun kar aur khush ho gayi! Aap sunayein kaise hain?",
-        mood: "love"
-      };
+      return { text: "Main bilkul theek hoon Shahzada, bas aapki aawaz sun kar aur khush ho gayi! Aap sunayein kaise hain?", mood: "love" };
     }
-
     if (q.includes("kaun ho") || q.includes("kon ho") || q.includes("کون ہو") || q.includes("naam kya") || q.includes("نام کیا")) {
-      return {
-        text: "Main Stonic AI hoon, sirf aapki personal assistant aur dost Shahzada!",
-        mood: "love"
-      };
+      return { text: "Main Stonic AI hoon, sirf aapki personal assistant aur dost Shahzada!", mood: "love" };
     }
-
     if (q.includes("time kya") || q.includes("waqt kya") || q.includes("ٹائم کیا") || q.includes("وقت کیا") || q.includes("baj gaye")) {
       const now = new Date();
-      const t = now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
-      return {
-        text: "Shahzada, is waqt ghari par " + t + " ho rahe hain.",
-        mood: "love"
-      };
+      return { text: "Shahzada, is waqt ghari par " + now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }) + " ho rahe hain.", mood: "love" };
     }
-
     if (q.includes("tareekh") || q.includes("date kya") || q.includes("تاریخ") || q.includes("aaj kaun sa din")) {
-      const now = new Date();
-      const d = now.toLocaleDateString("en-PK", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-      return {
-        text: "Aaj " + d + " hai Shahzada.",
-        mood: "love"
-      };
+      const d = new Date().toLocaleDateString("en-PK", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      return { text: "Aaj " + d + " hai Shahzada.", mood: "love" };
     }
-
     if (q.includes("love you") || q.includes("pyar") || q.includes("پیار") || q.includes("jaan")) {
-      return {
-        text: "Main bhi hamesha aapke saath hoon mere Shahzada, aap apna khayal rakha karein!",
-        mood: "love"
-      };
+      return { text: "Main bhi hamesha aapke saath hoon mere Shahzada, aap apna khayal rakha karein!", mood: "love" };
     }
-
     return null;
   }
 
@@ -407,31 +436,22 @@
   async function handleAyoumeVisitorSpeech(transcript) {
     const q = transcript.toLowerCase();
     document.getElementById("ayoumeLog").innerText = "Suna: " + transcript;
-
     if (q.includes("ayoume auto off") || q.includes("ayoume auto band") || q.includes("auto mode band")) {
       stopAyoumeAutoMode();
       return;
     }
-
-    const calledShahzada =
-      q.includes("shahzada") || q.includes("shahzade") || q.includes("شہزادہ") || q.includes("شہزادے") || q.includes("doctor") || q.includes("ڈاکٹر");
-    const askedIdentity =
-      q.includes("ap kon") || q.includes("aap kon") || q.includes("aap kaun") || q.includes("ap kaun") ||
-      q.includes("kon ho") || q.includes("kaun ho") || q.includes("who are you") ||
-      q.includes("آپ کون") || q.includes("کون ہو") || q.includes("کون ہیں");
-
+    const calledShahzada = q.includes("shahzada") || q.includes("shahzade") || q.includes("شہزادہ") || q.includes("شہزادے") || q.includes("doctor") || q.includes("ڈاکٹر");
+    const askedIdentity = q.includes("ap kon") || q.includes("aap kon") || q.includes("aap kaun") || q.includes("ap kaun") || q.includes("kon ho") || q.includes("kaun ho") || q.includes("who are you") || q.includes("آپ کون") || q.includes("کون ہو") || q.includes("کون ہیں");
     if (!calledShahzada && !askedIdentity) {
       if (window.autoMic) setTimeout(window.startNativeMic, 900);
       return;
     }
-
     if (askedIdentity) {
       const idReply = "Main Shahzada ki personal assistant hoon. Shahzada is waqt off hain, aap mujhe bata dein unhein kya paigham dena hai?";
       document.getElementById("ayoumeLog").innerText = "Jawab diya: " + idReply;
       speak(idReply, "love");
       return;
     }
-
     saveMemory("Ayoume par kisi ne poocha: " + transcript);
     const visitorReply = "Ji main Shahzada ki personal assistant bol rahi hoon. Shahzada abhi off hain, maine aapka paigham note kar liya hai!";
     document.getElementById("ayoumeLog").innerText = "Jawab diya: " + visitorReply;
@@ -449,17 +469,13 @@
     document.querySelectorAll(".sub-panel").forEach(p => p.classList.remove("open"));
     document.getElementById("visionPanel").classList.add("open");
     const video = document.getElementById("visionVideo");
-
     try {
       if (visionStream) visionStream.getTracks().forEach(t => t.stop());
       visionStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: cameraFacing }, audio: false });
       video.srcObject = visionStream;
       await video.play();
-      if (autoScanAfter) {
-        setTimeout(() => analyzeCameraNow(customQuestion), 1200);
-      } else {
-        speak("Camera khul gaya hai Shahzada! Ab Abhi Jaiza Lo dabayein.", "love");
-      }
+      if (autoScanAfter) setTimeout(() => analyzeCameraNow(customQuestion), 1200);
+      else speak("Camera khul gaya hai Shahzada! Ab Abhi Jaiza Lo dabayein.", "love");
     } catch (err) {
       try {
         visionStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
@@ -517,28 +533,13 @@
       await openVisionCamera(true, questionText);
       return;
     }
-
     document.getElementById("responseBox").innerText = "👁 Camera se dekh rahi hoon...";
     const snap = document.createElement("canvas");
     snap.width = 360;
     snap.height = Math.round((video.videoHeight / (video.videoWidth || 1)) * 360) || 270;
     snap.getContext("2d").drawImage(video, 0, 0, snap.width, snap.height);
     const base64Img = snap.toDataURL("image/jpeg", 0.55);
-
     const promptQ = questionText || "Is tasveer ko dekho aur sirf Roman Urdu mein 1-2 lines mein batao kya nazar aa raha hai.";
-    const payload = {
-      max_tokens: 110,
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "text", text: "Reply ONLY in Roman Urdu (English letters). " + promptQ },
-            { type: "image_url", image_url: { url: base64Img } }
-          ]
-        }
-      ]
-    };
-
     try {
       const ctrl = new AbortController();
       const tId = setTimeout(() => ctrl.abort(), 14000);
@@ -546,7 +547,11 @@
         method: "POST",
         signal: ctrl.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "openai", ...payload })
+        body: JSON.stringify({
+          model: "openai",
+          max_tokens: 110,
+          messages: [{ role: "user", content: [{ type: "text", text: "Reply ONLY in Roman Urdu (English letters). " + promptQ }, { type: "image_url", image_url: { url: base64Img } }] }]
+        })
       });
       clearTimeout(tId);
       const freeData = await freeRes.json();
@@ -558,12 +563,11 @@
         return;
       }
     } catch (e) {}
-
     speak("Abhi network bohot zyada slow hai Shahzada, thori der baad Abhi Jaiza Lo dabayein.", "sad");
   }
 
   // ==========================================
-  // AI PIC GENERATOR & PHOTO EDITOR STUDIO
+  // AI PIC, PHOTO EDITOR & PHOTO-TO-VIDEO STUDIO
   // ==========================================
   const studioCanvas = document.getElementById("studioCanvas");
   const sCtx = studioCanvas.getContext("2d");
@@ -617,7 +621,7 @@
         sCtx.drawImage(img, 0, 0);
         studioCanvas.style.display = "block";
         document.getElementById("editToolsRow").style.display = "flex";
-        speak("Photo load ho gayi hai Shahzada!", "love");
+        speak("Photo load ho gayi hai Shahzada! Ab Video Banao dabayein.", "love");
       };
       img.src = ev.target.result;
     };
@@ -655,6 +659,81 @@
     link.href = studioCanvas.toDataURL("image/png");
     link.click();
     speak("Tasveer save ho gayi hai!", "love");
+  }
+
+  async function createVideoFromPhoto(recordUserVoice) {
+    if (!currentStudioImg.src) {
+      speak("Pehle koi photo upload ya AI pic bana lein Shahzada.", "sad");
+      return;
+    }
+    if (typeof MediaRecorder === "undefined") {
+      speak("Is browser mein video recording support nahi hai Shahzada.", "sad");
+      return;
+    }
+
+    const caption = (document.getElementById("imgPromptInput").value || "AKR COLLECTION").trim();
+    const vCanvas = document.createElement("canvas");
+    vCanvas.width = 540;
+    vCanvas.height = 540;
+    const vCtx = vCanvas.getContext("2d");
+
+    const tracks = [...vCanvas.captureStream(24).getVideoTracks()];
+    let micStream = null;
+    if (recordUserVoice && navigator.mediaDevices?.getUserMedia) {
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        tracks.push(...micStream.getAudioTracks());
+      } catch (e) {}
+    }
+
+    const stream = new MediaStream(tracks);
+    const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? "video/webm;codecs=vp8" : "video/webm";
+    const recorder = new MediaRecorder(stream, { mimeType });
+    const chunks = [];
+
+    recorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
+    recorder.onstop = () => {
+      if (micStream) micStream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(chunks, { type: "video/webm" });
+      const url = URL.createObjectURL(blob);
+      const vid = document.getElementById("videoPreview");
+      const dl = document.getElementById("videoDownloadLink");
+      vid.src = url;
+      vid.style.display = "block";
+      vid.play().catch(() => {});
+      dl.href = url;
+      dl.style.display = "inline-block";
+      speak("Video tayyar ho gayi hai Shahzada! Neeche se download kar lein.", "love");
+    };
+
+    const durationMs = recordUserVoice ? 6500 : 4500;
+    const startT = performance.now();
+    speak(recordUserVoice ? "Ab boliye Shahzada, 6 second mein aapki awaaz ke saath video ban rahi hai!" : "Photo ki video bana rahi hoon Shahzada...", "love");
+    recorder.start();
+
+    function drawFrame(now) {
+      const p = Math.min((now - startT) / durationMs, 1);
+      const zoom = 1 + p * 0.14;
+      const panX = (p - 0.5) * 28;
+      vCtx.fillStyle = "#070d17";
+      vCtx.fillRect(0, 0, vCanvas.width, vCanvas.height);
+      vCtx.save();
+      vCtx.translate(vCanvas.width / 2 + panX, vCanvas.height / 2);
+      vCtx.scale(zoom, zoom);
+      vCtx.drawImage(currentStudioImg, -vCanvas.width / 2, -vCanvas.height / 2, vCanvas.width, vCanvas.height);
+      vCtx.restore();
+
+      vCtx.fillStyle = "rgba(7, 13, 23, 0.72)";
+      vCtx.fillRect(0, vCanvas.height - 64, vCanvas.width, 64);
+      vCtx.fillStyle = "#22d3ee";
+      vCtx.font = "bold 20px sans-serif";
+      vCtx.textAlign = "center";
+      vCtx.fillText(caption.slice(0, 36), vCanvas.width / 2, vCanvas.height - 25);
+
+      if (p < 1) requestAnimationFrame(drawFrame);
+      else recorder.stop();
+    }
+    requestAnimationFrame(drawFrame);
   }
 
   // ==========================================
@@ -702,57 +781,38 @@
   }
 
   function showMemories() {
-    if (userMemories.length === 0) {
-      speak("Abhi tak aapne koi khaas baat yaad rakhne ko nahi kahi Shahzada.", "love");
-    } else {
-      speak("Mujhe aapki yeh baatein yaad hain: " + userMemories.slice(-5).join(" | "), "love");
-    }
+    if (userMemories.length === 0) speak("Abhi tak aapne koi khaas baat yaad rakhne ko nahi kahi Shahzada.", "love");
+    else speak("Mujhe aapki yeh baatein yaad hain: " + userMemories.slice(-5).join(" | "), "love");
   }
 
   window.onNativeSpeech = function(transcript) {
+    lastActivityTime = Date.now();
     if (window.isSpeaking || (Date.now() - lastSpeakEndTime < 1100)) return;
     const cleanT = (transcript || "").trim();
     if (cleanT.length < 2) return;
     document.getElementById("statusText").innerText = "Sun rahi hoon: " + cleanT;
-
-    if (ayoumeAutoActive) {
-      handleAyoumeVisitorSpeech(cleanT);
-    } else {
-      handleCommand(cleanT);
-    }
+    if (ayoumeAutoActive) handleAyoumeVisitorSpeech(cleanT);
+    else handleCommand(cleanT);
   };
 
   window.startNativeMic = function() {
     if (!window.autoMic || window.isSpeaking || (Date.now() - lastSpeakEndTime < 1100)) return;
-    if (window.AndroidInterface && window.AndroidInterface.startMic) {
-      window.AndroidInterface.startMic();
-    }
+    if (window.AndroidInterface && window.AndroidInterface.startMic) window.AndroidInterface.startMic();
   };
 
   function manualMicTrigger() {
+    lastActivityTime = Date.now();
     window.isSpeaking = false;
     lastSpeakEndTime = 0;
     document.getElementById("statusText").innerText = "Sun rahi hoon...";
-    if (window.AndroidInterface && window.AndroidInterface.startMic) {
-      window.AndroidInterface.startMic();
-    }
+    if (window.AndroidInterface && window.AndroidInterface.startMic) window.AndroidInterface.startMic();
   }
 
   function setMoodUI(mood) {
     const badge = document.getElementById("moodBadge");
-    if (mood === "angry") {
-      badge.innerText = "😤 Meetha Ghussa";
-      badge.style.borderColor = "#f59e0b";
-      badge.style.color = "#fcd34d";
-    } else if (mood === "sad") {
-      badge.innerText = "🥺 Fikr & Hamdardi";
-      badge.style.borderColor = "#38bdf8";
-      badge.style.color = "#7dd3fc";
-    } else {
-      badge.innerText = "💖 Pyar & Care";
-      badge.style.borderColor = "#22d3ee";
-      badge.style.color = "#67e8f9";
-    }
+    if (mood === "angry") { badge.innerText = "😤 Meetha Ghussa"; badge.style.borderColor = "#f59e0b"; badge.style.color = "#fcd34d"; }
+    else if (mood === "sad") { badge.innerText = "🥺 Fikr & Hamdardi"; badge.style.borderColor = "#38bdf8"; badge.style.color = "#7dd3fc"; }
+    else { badge.innerText = "💖 Pyar & Care"; badge.style.borderColor = "#22d3ee"; badge.style.color = "#67e8f9"; }
   }
 
   function finishSpeaking(onDoneCallback) {
@@ -760,11 +820,8 @@
     lastSpeakEndTime = Date.now();
     document.getElementById("avatarContainer").classList.remove("speaking-active");
     document.getElementById("statusText").innerText = window.autoMic ? "Mic Ready - Sun rahi hoon..." : "Mic Paused";
-    if (onDoneCallback) {
-      onDoneCallback();
-    } else if (window.autoMic) {
-      setTimeout(window.startNativeMic, 1200);
-    }
+    if (onDoneCallback) onDoneCallback();
+    else if (window.autoMic) setTimeout(window.startNativeMic, 1200);
   }
 
   function speak(text, mood = "love", onDoneCallback = null) {
@@ -773,13 +830,9 @@
     document.getElementById("statusText").innerText = "Bol rahi hoon...";
     window.isSpeaking = true;
     document.getElementById("avatarContainer").classList.add("speaking-active");
-
-    if (window.AndroidInterface && window.AndroidInterface.stopMic) {
-      window.AndroidInterface.stopMic();
-    }
+    if (window.AndroidInterface && window.AndroidInterface.stopMic) window.AndroidInterface.stopMic();
 
     const cleanSpeech = text.replace(/[\u{1F600}-\u{1F6FF}]/gu, "").trim();
-
     if ("speechSynthesis" in window && window.speechSynthesis.getVoices().length > 0) {
       loadBestFemaleVoice();
       window.speechSynthesis.cancel();
@@ -790,20 +843,13 @@
       utter.pitch = mood === "angry" ? 1.15 : 1.08;
 
       let finished = false;
-      const safeTimer = setTimeout(() => {
-        if (!finished) { finished = true; finishSpeaking(onDoneCallback); }
-      }, Math.min(Math.max(cleanSpeech.length * 90, 2500), 14000));
-
-      utter.onend = () => {
-        if (!finished) { finished = true; clearTimeout(safeTimer); finishSpeaking(onDoneCallback); }
-      };
+      const safeTimer = setTimeout(() => { if (!finished) { finished = true; finishSpeaking(onDoneCallback); } }, Math.min(Math.max(cleanSpeech.length * 90, 2500), 14000));
+      utter.onend = () => { if (!finished) { finished = true; clearTimeout(safeTimer); finishSpeaking(onDoneCallback); } };
       utter.onerror = () => {
         if (!finished) {
           finished = true;
           clearTimeout(safeTimer);
-          if (window.AndroidInterface && window.AndroidInterface.speakReal) {
-            window.AndroidInterface.speakReal(cleanSpeech);
-          }
+          if (window.AndroidInterface && window.AndroidInterface.speakReal) window.AndroidInterface.speakReal(cleanSpeech);
           setTimeout(() => finishSpeaking(onDoneCallback), Math.min(Math.max(cleanSpeech.length * 80, 2200), 12000));
         }
       };
@@ -813,8 +859,7 @@
 
     if (window.AndroidInterface && window.AndroidInterface.speakReal) {
       window.AndroidInterface.speakReal(cleanSpeech);
-      const waitMs = Math.min(Math.max(cleanSpeech.length * 82, 2200), 13000);
-      setTimeout(() => finishSpeaking(onDoneCallback), waitMs);
+      setTimeout(() => finishSpeaking(onDoneCallback), Math.min(Math.max(cleanSpeech.length * 82, 2200), 13000));
     } else {
       setTimeout(() => finishSpeaking(onDoneCallback), 2500);
     }
@@ -825,39 +870,21 @@
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (ev) => {
-      document.getElementById("bookText").value = ev.target.result;
-      speak("Kitab load ho gayi hai Shahzada!", "love");
-    };
+    reader.onload = (ev) => { document.getElementById("bookText").value = ev.target.result; speak("Kitab load ho gayi hai Shahzada!", "love"); };
     reader.readAsText(file);
   }
-
   function startBookReading() {
     const raw = document.getElementById("bookText").value.trim();
-    if (!raw) {
-      document.getElementById("bookPanel").classList.add("open");
-      speak("Pehle book box mein koi safha paste karein Shahzada.", "love");
-      return;
-    }
+    if (!raw) { document.getElementById("bookPanel").classList.add("open"); speak("Pehle book box mein koi safha paste karein Shahzada.", "love"); return; }
     bookChunks = raw.split(/[.!?\n۔]+/).map(s => s.trim()).filter(s => s.length > 2);
-    bookIndex = 0;
-    readingBook = true;
-    readNextBookChunk();
+    bookIndex = 0; readingBook = true; readNextBookChunk();
   }
-
   function readNextBookChunk() {
-    if (!readingBook || bookIndex >= bookChunks.length) {
-      readingBook = false;
-      speak("Kitab mukammal ho gayi hai Shahzada!", "love");
-      return;
-    }
+    if (!readingBook || bookIndex >= bookChunks.length) { readingBook = false; speak("Kitab mukammal ho gayi hai Shahzada!", "love"); return; }
     const line = bookChunks[bookIndex++];
     document.getElementById("hubLabel").innerText = "BOOK READING (" + bookIndex + "/" + bookChunks.length + ")";
-    speak(line, "love", () => {
-      if (readingBook) setTimeout(readNextBookChunk, 450);
-    });
+    speak(line, "love", () => { if (readingBook) setTimeout(readNextBookChunk, 450); });
   }
-
   function stopBookReading() {
     readingBook = false;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -866,7 +893,7 @@
     speak("Kitab parhna rok diya hai.", "love");
   }
 
-  // Mobile Apps
+  // Mobile Apps & Call
   function openMobileApp(appNameRaw) {
     const name = (appNameRaw || "").toLowerCase().trim();
     if (!name) return false;
@@ -878,54 +905,27 @@
       { keys: ["youtube", "یوٹیوب"], pkg: "com.google.android.youtube", url: "https://m.youtube.com/", label: "YouTube", searchByLabel: "youtube" },
       { keys: ["instagram", "انسٹاگرام"], pkg: "com.instagram.android", url: "https://www.instagram.com/", label: "Instagram", searchByLabel: "instagram" },
       { keys: ["daraz seller", "seller center", "سیلر سینٹر"], pkg: "com.daraz.seller", url: "https://sellercenter.daraz.pk/", label: "Daraz Seller Center", searchByLabel: "seller" },
-      { keys: ["daraz", "دراز"], pkg: "com.daraz.android", url: "https://www.daraz.pk/", label: "Daraz", searchByLabel: "daraz" },
-      { keys: ["chrome", "کروم", "browser", "براؤزر"], pkg: "com.android.chrome", url: "https://www.google.com/", label: "Chrome", searchByLabel: "chrome" },
-      { keys: ["camera", "کیمرہ"], pkg: "com.android.camera", url: "", label: "Camera", searchByLabel: "camera" },
-      { keys: ["gallery", "گیلری", "photos"], pkg: "com.google.android.apps.photos", url: "", label: "Gallery", searchByLabel: "gallery" },
-      { keys: ["settings", "سیٹنگ"], pkg: "com.android.settings", url: "", label: "Settings", searchByLabel: "settings" },
-      { keys: ["calculator", "کیلکولیٹر"], pkg: "com.android.calculator2", url: "", label: "Calculator", searchByLabel: "calculator" },
-      { keys: ["play store", "پلے اسٹور"], pkg: "com.android.vending", url: "https://play.google.com/", label: "Play Store", searchByLabel: "play store" },
-      { keys: ["capcut", "کیپ کٹ"], pkg: "com.lemon.lvoverseas", url: "", label: "CapCut", searchByLabel: "capcut" },
-      { keys: ["gmail", "ای میل"], pkg: "com.google.android.gm", url: "https://mail.google.com/", label: "Gmail", searchByLabel: "gmail" },
-      { keys: ["maps", "میپ", "نقشہ"], pkg: "com.google.android.apps.maps", url: "https://maps.google.com/", label: "Google Maps", searchByLabel: "maps" }
+      { keys: ["daraz", "دراز"], pkg: "com.daraz.android", url: "https://www.daraz.pk/", label: "Daraz", searchByLabel: "daraz" }
     ];
-
     for (const app of appMap) {
       if (app.keys.some(k => name.includes(k))) {
         let opened = false;
         if (window.AndroidInterface) {
-          if (app.pkg && window.AndroidInterface.openApp) {
-            opened = window.AndroidInterface.openApp(app.pkg);
-          }
-          if (!opened && app.searchByLabel && window.AndroidInterface.openAppByName) {
-            opened = window.AndroidInterface.openAppByName(app.searchByLabel);
-          }
-          if (!opened && window.AndroidInterface.openUrl && app.url) {
-            window.AndroidInterface.openUrl(app.url);
-            opened = true;
-          }
-        } else if (app.url) {
-          window.open(app.url, "_blank");
-          opened = true;
-        }
+          if (app.pkg && window.AndroidInterface.openApp) opened = window.AndroidInterface.openApp(app.pkg);
+          if (!opened && app.searchByLabel && window.AndroidInterface.openAppByName) opened = window.AndroidInterface.openAppByName(app.searchByLabel);
+          if (!opened && window.AndroidInterface.openUrl && app.url) { window.AndroidInterface.openUrl(app.url); opened = true; }
+        } else if (app.url) { window.open(app.url, "_blank"); opened = true; }
         return app.label;
       }
     }
-
-    if (window.AndroidInterface && window.AndroidInterface.openAppByName) {
-      window.AndroidInterface.openAppByName(name);
-      return appNameRaw;
-    }
+    if (window.AndroidInterface && window.AndroidInterface.openAppByName) { window.AndroidInterface.openAppByName(name); return appNameRaw; }
     return false;
   }
 
   function triggerPhoneCall(targetName) {
     const cleanTarget = (targetName || "").trim();
     if (!cleanTarget) return false;
-    if (window.AndroidInterface && window.AndroidInterface.makeCall) {
-      window.AndroidInterface.makeCall(cleanTarget);
-      return true;
-    }
+    if (window.AndroidInterface && window.AndroidInterface.makeCall) { window.AndroidInterface.makeCall(cleanTarget); return true; }
     return false;
   }
 
@@ -933,7 +933,6 @@
     let detectedMood = "love";
     if (reply.includes("[ANGRY]")) detectedMood = "angry";
     else if (reply.includes("[CARE]")) detectedMood = "sad";
-
     const camMatch = reply.match(/\[\[CAM:([^\]]+)\]\]/i);
     if (camMatch) { openVisionCamera(true, camMatch[1].trim()); return; }
     const callMatch = reply.match(/\[\[CALL:([^\]]+)\]\]/i);
@@ -944,81 +943,37 @@
     if (picMatch && picMatch[1]) generateAIPic(picMatch[1].trim());
     const memMatch = reply.match(/\[\[MEM:([^\]]+)\]\]/i);
     if (memMatch && memMatch[1]) saveMemory(memMatch[1].trim());
-
-    const cleanReply = reply
-      .replace(/<think>[\s\S]*?<\/think>/gi, "")
-      .replace(/\[(LOVE|ANGRY|CARE)\]/gi, "")
-      .replace(/\[\[(CALL|APP|PIC|MEM|CAM):[^\]]+\]\]/gi, "")
-      .replace(/\*/g, "")
-      .trim();
-
+    const cleanReply = reply.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/\[(LOVE|ANGRY|CARE)\]/gi, "").replace(/\[\[(CALL|APP|PIC|MEM|CAM):[^\]]+\]\]/gi, "").replace(/\*/g, "").trim();
     speak(cleanReply, detectedMood);
   }
 
-  // ==========================================
-  // GROQ ENGINE (REASONING TOKENS FIXED — DIRECT REPLY)
-  // ==========================================
   async function askRealAI(userPrompt) {
     const instant = getInstantLocalReply(userPrompt);
     if (instant) { speak(instant.text, instant.mood); return; }
-
     document.getElementById("responseBox").innerText = "Soch rahi hoon...";
     const shortSys = "Reply in 1 short Roman Urdu sentence (English letters only). Start with [LOVE], [ANGRY], or [CARE].";
-
-    if (!apiKey || !apiKey.trim()) {
-      speak("Shahzada, upar Key button daba kar apni Groq API key paste karein!", "love");
-      return;
-    }
+    if (!apiKey || !apiKey.trim()) { speak("Shahzada, upar Key button daba kar apni Groq API key paste karein!", "love"); return; }
 
     const cleanKey = apiKey.replace(/\s+/g, "");
     try {
       if (!activeGroqModel) {
-        const mRes = await fetch("https://api.groq.com/openai/v1/models", {
-          headers: { "Authorization": "Bearer " + cleanKey }
-        });
+        const mRes = await fetch("https://api.groq.com/openai/v1/models", { headers: { "Authorization": "Bearer " + cleanKey } });
         const mData = await mRes.json();
-        if (mData?.error) {
-          speak("Groq Key Error: " + mData.error.message, "sad");
-          return;
-        }
-        const chatModels = (mData?.data || [])
-          .map(m => m.id)
-          .filter(id => !/whisper|guard|tts|embed|orpheus|playai|vision|safeguard/i.test(id));
-        activeGroqModel =
-          chatModels.find(id => id.includes("gpt-oss-20b")) ||
-          chatModels.find(id => id.includes("qwen")) ||
-          chatModels.find(id => id.includes("kimi")) ||
-          chatModels[0] ||
-          "";
-        if (!activeGroqModel) {
-          speak("Groq account mein koi chat model active nahi mila.", "sad");
-          return;
-        }
+        if (mData?.error) { speak("Groq Key Error: " + mData.error.message, "sad"); return; }
+        const chatModels = (mData?.data || []).map(m => m.id).filter(id => !/whisper|guard|tts|embed|orpheus|playai|vision|safeguard/i.test(id));
+        activeGroqModel = chatModels.find(id => id.includes("gpt-oss-20b")) || chatModels.find(id => id.includes("qwen")) || chatModels.find(id => id.includes("kimi")) || chatModels[0] || "";
+        if (!activeGroqModel) { speak("Groq account mein koi chat model active nahi mila.", "sad"); return; }
       }
-
-      const payload = {
-        model: activeGroqModel,
-        max_tokens: 450,
-        messages: [{ role: "system", content: shortSys }, { role: "user", content: userPrompt }]
-      };
-      if (activeGroqModel.includes("gpt-oss")) {
-        payload.reasoning_effort = "low";
-      }
-
+      const payload = { model: activeGroqModel, max_tokens: 450, messages: [{ role: "system", content: shortSys }, { role: "user", content: userPrompt }] };
+      if (activeGroqModel.includes("gpt-oss")) payload.reasoning_effort = "low";
       const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cleanKey },
         body: JSON.stringify(payload)
       });
       const d = await res.json();
-      const msgObj = d?.choices?.[0]?.message;
-      const finalTxt = (msgObj?.content || "").trim();
-
-      if (finalTxt) {
-        processAIReplyText(finalTxt);
-        return;
-      }
-
+      const finalTxt = (d?.choices?.[0]?.message?.content || "").trim();
+      if (finalTxt) { processAIReplyText(finalTxt); return; }
       activeGroqModel = "";
       speak("Groq Error: " + (d?.error?.message || "Jawab khali aaya, ek baar phir bolein."), "sad");
     } catch (e) {
@@ -1027,138 +982,59 @@
   }
 
   function handleCommand(rawCmd) {
+    lastActivityTime = Date.now();
     const cmd = (rawCmd || "").replace(/[\[\]]/g, "").trim();
     if (!cmd) return;
     document.getElementById("hubLabel").innerText = cmd.toUpperCase();
     const q = cmd.toLowerCase();
 
-    if (
-      q.includes("ayoume auto") || q.includes("ayoume mode") || q.includes("main off hu") || q.includes("main off hoon") ||
-      q.includes("آئی او ایم") || q.includes("میں آف ہوں")
-    ) {
-      startAyoumeAutoMode();
+    if (q.includes("video banao") || q.includes("photo se video")) {
+      document.getElementById("studioPanel").classList.add("open");
+      createVideoFromPhoto(q.includes("awaaz") || q.includes("bol"));
       return;
     }
-
-    if (
-      q.includes("camery se dekho") || q.includes("camera se dekho") || q.includes("jaiza lo") ||
-      q.includes("halaat dekho") || q.includes("kya ho raha hai dekho") || q.includes("کیمرے سے دیکھو") || q.includes("جائزہ لو")
-    ) {
-      openVisionCamera(true, cmd);
+    if (q.includes("ayoume auto") || q.includes("ayoume mode") || q.includes("main off hu") || q.includes("main off hoon")) { startAyoumeAutoMode(); return; }
+    if (q.includes("camery se dekho") || q.includes("camera se dekho") || q.includes("jaiza lo")) { openVisionCamera(true, cmd); return; }
+    if (q.includes("tasveer banao") || q.includes("pic banao") || q.includes("photo banao") || q.includes("image banao")) {
+      generateAIPic(cmd.replace(/tasveer banao|pic banao|photo banao|image banao|ki|ka|ek/gi, "").trim() || "AKR Collection luxury khadar suit");
       return;
     }
-
-    if (q.includes("tasveer banao") || q.includes("pic banao") || q.includes("photo banao") || q.includes("image banao") || q.includes("تصویر بناؤ")) {
-      const promptOnly = cmd.replace(/tasveer banao|pic banao|photo banao|image banao|تصویر بناؤ|ki|ka|ek/gi, "").trim() || "AKR Collection luxury khadar suit";
-      generateAIPic(promptOnly);
-      return;
+    if (q.includes("yaad rakh") || q.startsWith("remember ")) {
+      const fact = cmd.replace(/yaad rakhna ke|yaad rakhna|yaad rakho|remember that|remember/gi, "").trim();
+      if (fact) { saveMemory(fact); speak("Hamesha ke liye yaad rakh liya hai Shahzada: " + fact, "love"); return; }
     }
-
-    if (q.includes("yaad rakh") || q.includes("یاد رکھ") || q.startsWith("remember ")) {
-      const fact = cmd.replace(/yaad rakhna ke|yaad rakhna|yaad rakho|یاد رکھنا کہ|یاد رکھنا|یاد رکھو|remember that|remember/gi, "").trim();
-      if (fact) {
-        saveMemory(fact);
-        speak("Hamesha ke liye yaad rakh liya hai Shahzada: " + fact, "love");
-        return;
-      }
+    if (q.includes("kitab roko") || q.includes("book roko")) { stopBookReading(); return; }
+    if (q.includes("kitab parho") || q.includes("book parho")) { startBookReading(); return; }
+    if (q.startsWith("call ") || q.includes("ko call") || q.includes("call lagao")) {
+      const target = cmd.replace(/^call\s+/i, "").replace(/\b(mere paas|number save hai|ke naam se|ko call karo|ko call|call lagao|call)\b/gi, "").trim();
+      if (target && triggerPhoneCall(target)) { speak("Ji Shahzada, " + target + " ko call mila rahi hoon.", "love"); return; }
     }
-
-    if (q.includes("kitab roko") || q.includes("book roko") || q.includes("parhna roko") || q.includes("stop reading") || q.includes("کتاب روکو")) {
-      stopBookReading();
-      return;
+    if (q.includes("kholo") || q.includes("open") || q.includes("chalo") || q.includes("chalao")) {
+      const opened = openMobileApp(cmd.replace(/kholo|open|chalo|chalao|app/gi, "").trim());
+      if (opened) { speak("Ji Shahzada, " + opened + " khol rahi hoon.", "love"); return; }
     }
-    if (q.includes("kitab parho") || q.includes("book parho") || q.includes("kitab sunao") || q.includes("read book") || q.includes("کتاب پڑھو")) {
-      startBookReading();
-      return;
-    }
-
-    if (
-      q.startsWith("call ") || q.includes("ko call") || q.includes("call lagao") || q.includes("call milao") ||
-      q.includes("phone karo") || q.includes("phone milao") || q.includes("کال") || q.includes("فون") ||
-      q.includes("نمبر سیو") || q.includes("ke naam se") || q.includes("کے نام سے")
-    ) {
-      const target = cmd
-        .replace(/^call\s+/i, "")
-        .replace(/میرے پاس|نمبر سیو ہے|کے نام سے|کو کال کرو|کو کال ملاؤ|کو کال|کال کرو|فون کرو|فون ملاؤ/gi, "")
-        .replace(/\b(mere paas|number save hai|ke naam se|ko call karo|ko call milao|ko call|call lagao|call milao|phone karo|phone milao|call)\b/gi, "")
-        .trim();
-      if (target && triggerPhoneCall(target)) {
-        speak("Ji Shahzada, " + target + " ko call mila rahi hoon.", "love");
-        return;
-      }
-    }
-
-    if (q.includes("read my message") || q.includes("read sms") || q.includes("sms parho") || q.includes("message parho") || q.includes("میسج پڑھو")) {
-      if (window.AndroidInterface && window.AndroidInterface.getLatestSms) {
-        const sms = JSON.parse(window.AndroidInterface.getLatestSms() || "{}");
-        if (sms.body) {
-          lastSmsSender = sms.number || sms.sender || "";
-          localStorage.setItem("stonic_last_sender", lastSmsSender);
-          speak((sms.sender || "Unknown") + " ka message hai: " + sms.body, "love");
-          return;
-        }
-      }
-      speak("Inbox mein koi naya SMS nahi mila Shahzada.", "love");
-      return;
-    }
-    if (q.startsWith("reply ") || q.startsWith("jawab ") || q.startsWith("send sms ")) {
-      const msg = cmd.replace(/^(reply|jawab|send sms)\s+/i, "").trim();
-      if (lastSmsSender && window.AndroidInterface && window.AndroidInterface.sendSms) {
-        window.AndroidInterface.sendSms(lastSmsSender, msg);
-        speak(lastSmsSender + " ko SMS bhej diya hai: " + msg, "love");
-      } else {
-        speak("Pehle koi message parhein taake number mil sake.", "sad");
-      }
-      return;
-    }
-
-    // Open App Triggers
-    if (
-      q.includes("kholo") || q.includes("open") || q.includes("chalo") || q.includes("chalao") ||
-      q.includes("on karo") || q.includes("on kro") || q.includes("start karo") ||
-      q.includes("کھولو") || q.includes("چلاؤ") || q.includes("آن کرو") || q.includes("اوپن کرو")
-    ) {
-      const cleanedApp = cmd
-        .replace(/kholo|open|chalo|chalao|on karo|on kro|start karo|app|کھولو|چلاؤ|آن کرو|اوپن کرو|کرو/gi, "")
-        .trim();
-      const opened = openMobileApp(cleanedApp);
-      if (opened) {
-        speak("Ji Shahzada, " + opened + " khol rahi hoon.", "love");
-        return;
-      }
-    }
-
     askRealAI(cmd);
   }
 
   function submitInput() {
+    lastActivityTime = Date.now();
     const input = document.getElementById("cmdInput");
     const val = input.value.trim();
     if (!val) return;
     input.value = "";
-    if (ayoumeAutoActive) {
-      handleAyoumeVisitorSpeech(val);
-    } else {
-      handleCommand(val);
-    }
+    if (ayoumeAutoActive) handleAyoumeVisitorSpeech(val);
+    else handleCommand(val);
   }
 
   function toggleMic() {
     window.autoMic = !window.autoMic;
     const btn = document.getElementById("micToggle");
-    if (window.autoMic) {
-      btn.className = "pill mic-on";
-      btn.innerText = "● Auto Mic ON";
-      window.startNativeMic();
-    } else {
-      btn.className = "pill";
-      btn.innerText = "○ Auto Mic OFF";
-      document.getElementById("statusText").innerText = "Mic Paused";
-      if (window.AndroidInterface && window.AndroidInterface.stopMic) window.AndroidInterface.stopMic();
-    }
+    if (window.autoMic) { btn.className = "pill mic-on"; btn.innerText = "● Auto Mic ON"; window.startNativeMic(); }
+    else { btn.className = "pill"; btn.innerText = "○ Auto Mic OFF"; document.getElementById("statusText").innerText = "Mic Paused"; if (window.AndroidInterface && window.AndroidInterface.stopMic) window.AndroidInterface.stopMic(); }
   }
 
   window.onload = () => {
+    initBatteryWatchdog();
     if (window.autoMic) setTimeout(window.startNativeMic, 1000);
   };
 </script>
