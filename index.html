@@ -82,11 +82,11 @@
   <div class="card">
     <div class="tabs">
       <span class="pill mic-on" onclick="togglePanel('ytPanel')">🎵 YouTube Live</span>
-      <span class="pill active" onclick="handleCommand('tiktok kholo')">🎬 TikTok</span>
-      <span class="pill active" onclick="handleCommand('facebook kholo')">📘 Facebook</span>
-      <span class="pill active" onclick="handleCommand('instagram kholo')">📸 Instagram</span>
-      <span class="pill mic-on" onclick="handleCommand('whatsapp kholo')">💬 WhatsApp</span>
-      <span class="pill" onclick="handleCommand('daraz seller center kholo')">🛍 Daraz</span>
+      <span class="pill active" onclick="launchAppDirect('tiktok')">🎬 TikTok</span>
+      <span class="pill active" onclick="launchAppDirect('facebook')">📘 Facebook</span>
+      <span class="pill active" onclick="launchAppDirect('instagram')">📸 Instagram</span>
+      <span class="pill mic-on" onclick="launchAppDirect('whatsapp')">💬 WhatsApp</span>
+      <span class="pill" onclick="launchAppDirect('daraz')">🛍 Daraz</span>
       <span class="pill active" id="ayoumeTabBtn" onclick="togglePanel('ayoumePanel')">🎙 Ayoume Auto</span>
       <span class="pill" onclick="openVisionCamera()">👁 Camera Jaiza</span>
       <span class="pill" onclick="togglePanel('studioPanel')">👗 Kapra & Video</span>
@@ -98,9 +98,9 @@
 
     <!-- YOUTUBE LIVE AUTO-PLAY SONG PANEL -->
     <div class="sub-panel" id="ytPanel">
-      <div style="font-size:12px; color:#6ee7b7; font-weight:700;">🎵 YouTube Song / Live Auto-Play:</div>
+      <div style="font-size:12px; color:#6ee7b7; font-weight:700;">🎵 YouTube Song / Live Play:</div>
       <div class="panel-row">
-        <input type="text" id="ytQueryInput" placeholder="Song, Naat, ya Live Radio ka naam likhein..." style="flex:1; min-width:140px;" onkeydown="if(event.key==='Enter') playYouTubeSong()" />
+        <input type="text" id="ytQueryInput" placeholder="Song ka naam ya YouTube link paste karein..." style="flex:1; min-width:140px;" onkeydown="if(event.key==='Enter') playYouTubeSong()" />
         <button class="pill mic-on" onclick="playYouTubeSong()">▶ Play</button>
         <button class="pill angry" onclick="stopYouTubeSong()">⏹ Stop</button>
       </div>
@@ -108,7 +108,7 @@
         <button class="pill" onclick="playYouTubeSong('bollywood romantic hits live radio')">💖 Romantic Live</button>
         <button class="pill" onclick="playYouTubeSong('punjabi hits songs jukebox')">🔥 Punjabi Hits</button>
         <button class="pill" onclick="playYouTubeSong('lofi chill beats live stream')">🎧 Lofi Live</button>
-        <button class="pill active" onclick="openYouTubeExternal()">↗ YouTube App</button>
+        <button class="pill active" onclick="launchAppDirect('youtube')">↗ YouTube App</button>
       </div>
       <iframe id="ytFrame" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
     </div>
@@ -215,7 +215,7 @@
     </div>
 
     <div class="hub-screen">
-      <div class="hub-label" id="hubLabel">STONIC AI v26 FULL</div>
+      <div class="hub-label" id="hubLabel">STONIC AI v27 FIXED</div>
       <svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none">
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#22d3ee" stroke-width="2.5" />
       </svg>
@@ -233,7 +233,7 @@
 <script>
   window.autoMic = true;
   window.isSpeaking = false;
-  let lastYtQuery = "trending hindi punjabi songs live";
+  let lastYtQuery = "punjabi hits songs jukebox";
   let proactiveAskEnabled = true;
   let lastActivityTime = Date.now();
   let workloadTimestamps = [];
@@ -250,7 +250,82 @@
   let bookChunks = [], bookIndex = 0, readingBook = false;
 
   // ==========================================
-  // YOUTUBE LIVE / SONG AUTO-PLAY ENGINE
+  // DIRECT APP LAUNCHER (FIXED FOR SKETCHWARE WEBVIEW)
+  // ==========================================
+  function launchAppDirect(key) {
+    const map = {
+      tiktok: {
+        label: "TikTok",
+        pkgs: ["com.zhiliaoapp.musically", "com.ss.android.ugc.trill"],
+        search: "tiktok",
+        intent: "intent://www.tiktok.com/#Intent;scheme=https;package=com.zhiliaoapp.musically;end",
+        web: "https://www.tiktok.com/"
+      },
+      facebook: {
+        label: "Facebook",
+        pkgs: ["com.facebook.katana", "com.facebook.lite"],
+        search: "facebook",
+        intent: "intent://www.facebook.com/#Intent;scheme=https;package=com.facebook.katana;end",
+        web: "https://m.facebook.com/"
+      },
+      instagram: {
+        label: "Instagram",
+        pkgs: ["com.instagram.android", "com.instagram.lite"],
+        search: "instagram",
+        intent: "intent://www.instagram.com/#Intent;scheme=https;package=com.instagram.android;end",
+        web: "https://www.instagram.com/"
+      },
+      whatsapp: {
+        label: "WhatsApp",
+        pkgs: ["com.whatsapp", "com.whatsapp.w4b"],
+        search: "whatsapp",
+        intent: "intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;end",
+        web: "https://wa.me/"
+      },
+      youtube: {
+        label: "YouTube",
+        pkgs: ["com.google.android.youtube"],
+        search: "youtube",
+        intent: "intent://www.youtube.com/results?search_query=" + encodeURIComponent(lastYtQuery) + "#Intent;scheme=https;package=com.google.android.youtube;end",
+        web: "https://m.youtube.com/results?search_query=" + encodeURIComponent(lastYtQuery)
+      },
+      daraz: {
+        label: "Daraz Seller",
+        pkgs: ["com.daraz.seller", "com.daraz.android"],
+        search: "daraz",
+        intent: "intent://sellercenter.daraz.pk/#Intent;scheme=https;package=com.daraz.seller;end",
+        web: "https://sellercenter.daraz.pk/"
+      },
+      ayoume: {
+        label: "Ayoume",
+        pkgs: [],
+        search: "ayoume",
+        intent: "",
+        web: ""
+      }
+    };
+
+    const app = map[key];
+    if (!app) return false;
+
+    speak(app.label + " khol rahi hoon Shahzada.", "love", () => {
+      if (window.AndroidInterface?.openApp) {
+        for (const p of app.pkgs) {
+          try { if (window.AndroidInterface.openApp(p)) return; } catch (e) {}
+        }
+      }
+      if (window.AndroidInterface?.openAppByName && app.search) {
+        try { window.AndroidInterface.openAppByName(app.search); return; } catch (e) {}
+      }
+      if (app.web) {
+        window.location.href = app.web;
+      }
+    });
+    return app.label;
+  }
+
+  // ==========================================
+  // YOUTUBE LIVE / SONG AUTO-PLAY ENGINE (FIXED)
   // ==========================================
   function playYouTubeSong(customQuery) {
     const inputEl = document.getElementById("ytQueryInput");
@@ -265,12 +340,14 @@
     const ytIdMatch = q.match(/(?:v=|youtu\.be\/|live\/)([a-zA-Z0-9_-]{11})/);
     if (ytIdMatch) {
       frame.src = "https://www.youtube.com/embed/" + ytIdMatch[1] + "?autoplay=1&playsinline=1&rel=0";
+      frame.style.display = "block";
+      document.getElementById("responseBox").innerText = "🎵 YouTube video play ho rahi hai!";
+      document.getElementById("statusText").innerText = "Music Playing...";
     } else {
-      frame.src = "https://www.youtube.com/embed?listType=search&list=" + encodeURIComponent(q) + "&autoplay=1&playsinline=1";
+      frame.style.display = "none";
+      document.getElementById("responseBox").innerText = "🎵 YouTube par '" + q + "' chala rahi hoon...";
+      launchAppDirect("youtube");
     }
-    frame.style.display = "block";
-    document.getElementById("responseBox").innerText = "🎵 YouTube par chal raha hai: " + q;
-    document.getElementById("statusText").innerText = "Music Playing...";
   }
 
   function stopYouTubeSong() {
@@ -278,11 +355,6 @@
     frame.src = "about:blank";
     frame.style.display = "none";
     speak("YouTube song band kar diya hai Shahzada.", "love");
-  }
-
-  function openYouTubeExternal() {
-    const q = (document.getElementById("ytQueryInput").value || lastYtQuery).trim();
-    window.open("https://m.youtube.com/results?search_query=" + encodeURIComponent(q), "_blank");
   }
 
   // ==========================================
@@ -497,7 +569,7 @@
     speak("Camera jaiza slow hai.", "sad");
   }
 
-  function startAyoumeAutoMode() { ayoumeAutoActive = true; document.getElementById("ayoumeTabBtn").innerText = "🟢 Ayoume Auto ON"; speak("Ayoume Auto ON kar diya hai.", "love", () => openMobileApp("ayoume")); }
+  function startAyoumeAutoMode() { ayoumeAutoActive = true; document.getElementById("ayoumeTabBtn").innerText = "🟢 Ayoume Auto ON"; launchAppDirect("ayoume"); }
   function stopAyoumeAutoMode() { ayoumeAutoActive = false; document.getElementById("ayoumeTabBtn").innerText = "🎙 Ayoume Auto"; speak("Ayoume Auto OFF.", "love"); }
   function handleAyoumeVisitorSpeech(t) { if (t.toLowerCase().includes("shahzada") || t.toLowerCase().includes("kon ho")) { saveMemory("Ayoume: " + t); speak("Main Shahzada ki personal assistant hoon.", "love"); } }
 
@@ -517,30 +589,6 @@
       window.speechSynthesis.speak(u); return;
     }
     if (window.AndroidInterface?.speakReal) { window.AndroidInterface.speakReal(clean); setTimeout(() => finishSpeaking(cb), 2500); } else setTimeout(() => finishSpeaking(cb), 2500);
-  }
-
-  // ==========================================
-  // SOCIAL & BUSINESS APPS LAUNCHER
-  // ==========================================
-  function openMobileApp(raw) {
-    const n = (raw || "").toLowerCase();
-    const apps = [
-      { keys: ["tiktok", "ٹک ٹاک"], pkg: "com.zhiliaoapp.musically", url: "https://www.tiktok.com/", label: "TikTok", search: "tiktok" },
-      { keys: ["facebook", "fb", "فیس بک"], pkg: "com.facebook.katana", url: "https://m.facebook.com/", label: "Facebook", search: "facebook" },
-      { keys: ["instagram", "insta", "انسٹا"], pkg: "com.instagram.android", url: "https://www.instagram.com/", label: "Instagram", search: "instagram" },
-      { keys: ["whatsapp", "واٹس ایپ"], pkg: "com.whatsapp", url: "https://wa.me/", label: "WhatsApp", search: "whatsapp" },
-      { keys: ["youtube", "یوٹیوب"], pkg: "com.google.android.youtube", url: "https://m.youtube.com/", label: "YouTube", search: "youtube" },
-      { keys: ["daraz", "دراز"], pkg: "com.daraz.seller", url: "https://sellercenter.daraz.pk/", label: "Daraz Seller", search: "daraz" },
-      { keys: ["ayoume", "آئی او ایم"], pkg: "", url: "", label: "Ayoume", search: "ayoume" }
-    ];
-    for (const a of apps) {
-      if (a.keys.some(k => n.includes(k))) {
-        if (window.AndroidInterface?.openApp && a.pkg && window.AndroidInterface.openApp(a.pkg)) return a.label;
-        if (window.AndroidInterface?.openAppByName && a.search) { window.AndroidInterface.openAppByName(a.search); return a.label; }
-        if (a.url) { window.open(a.url, "_blank"); return a.label; }
-      }
-    }
-    return false;
   }
 
   async function askRealAI(promptText) {
@@ -572,9 +620,16 @@
     }
     if (q.includes("gana") || q.includes("song") || q.includes("music")) {
       const cleaned = cmd.replace(/youtube|par|pe|gana|song|music|chalao|play|karo|live/gi, "").trim();
-      playYouTubeSong(cleaned || "trending bollywood punjabi songs live");
+      playYouTubeSong(cleaned || "punjabi hits songs jukebox");
       return;
     }
+
+    if (q.includes("tiktok") || q.includes("ٹک ٹاک")) { launchAppDirect("tiktok"); return; }
+    if (q.includes("facebook") || q.includes("فیس بک")) { launchAppDirect("facebook"); return; }
+    if (q.includes("instagram") || q.includes("انسٹا")) { launchAppDirect("instagram"); return; }
+    if (q.includes("whatsapp") || q.includes("واٹس ایپ")) { launchAppDirect("whatsapp"); return; }
+    if (q.includes("youtube") || q.includes("یوٹیوب")) { launchAppDirect("youtube"); return; }
+    if (q.includes("daraz") || q.includes("دراز")) { launchAppDirect("daraz"); return; }
 
     const lm = q.match(/\b(sale|purchase|khareed|farokht)\b\s+(\d+)\s*(.*)/i);
     if (lm) { addLedgerEntry((lm[1] === "sale" || lm[1] === "farokht") ? "sale" : "purchase", lm[3] || "Suit", Number(lm[2])); return; }
@@ -582,10 +637,6 @@
     if (q.includes("power off") || q.includes("shut down") || q.includes("sleep")) { requestDevicePowerOff(); return; }
     if (q.includes("kapra")) { togglePanel("studioPanel"); analyzeFabricPhoto(); return; }
     if (q.includes("ayoume auto")) { startAyoumeAutoMode(); return; }
-    if (q.includes("kholo") || q.includes("open") || ["tiktok", "facebook", "instagram", "whatsapp", "youtube", "daraz"].includes(q)) {
-      const app = openMobileApp(cmd);
-      if (app) { speak(app + " khol rahi hoon Shahzada.", "love"); return; }
-    }
     askRealAI(cmd);
   }
 
