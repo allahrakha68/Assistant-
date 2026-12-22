@@ -17,7 +17,7 @@
     .pill.active { background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #7dd3fc; }
     .pill.angry { background: rgba(245, 158, 11, 0.18); border-color: #f59e0b; color: #fcd34d; }
 
-    .avatar-wrap { position: relative; height: 235px; border-radius: 14px; background: radial-gradient(circle at center, #0c3547 0%, #061824 65%, #040b14 100%); border: 1px solid #164e63; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: inset 0 0 35px rgba(34, 211, 238, 0.15); }
+    .avatar-wrap { position: relative; height: 220px; border-radius: 14px; background: radial-gradient(circle at center, #0c3547 0%, #061824 65%, #040b14 100%); border: 1px solid #164e63; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: inset 0 0 35px rgba(34, 211, 238, 0.15); }
     #avatarCanvas { width: 100%; height: 100%; display: block; }
     .mood-badge { position: absolute; top: 8px; right: 8px; background: rgba(4, 15, 26, 0.85); border: 1px solid #155e75; border-radius: 12px; padding: 3px 9px; font-size: 11px; color: #67e8f9; z-index: 5; }
     .mouth-wave { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 5px; background: rgba(4, 19, 31, 0.85); padding: 5px 14px; border-radius: 20px; border: 1px solid #22d3ee; box-shadow: 0 0 15px rgba(34, 211, 238, 0.4); z-index: 5; }
@@ -33,10 +33,10 @@
     .mic-btn { width: 32px; height: 32px; border-radius: 50%; border: none; background: #22d3ee; color: #04101d; font-weight: bold; cursor: pointer; font-size: 15px; }
     .status-text { font-size: 12.5px; color: #cbd5e1; }
     .tabs { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
-    .hub-screen { background: #070e1a; border: 1px solid #1a2940; border-radius: 12px; padding: 10px; min-height: 115px; display: flex; flex-direction: column; justify-content: space-between; }
+    .hub-screen { background: #070e1a; border: 1px solid #1a2940; border-radius: 12px; padding: 10px; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; }
     .hub-label { font-size: 11px; letter-spacing: 0.8px; color: #22d3ee; margin-bottom: 4px; }
-    .wave { width: 100%; height: 26px; margin: 2px 0; }
-    .response-box { background: #0d1829; border: 1px solid #223552; border-radius: 10px; padding: 9px 11px; font-size: 13px; line-height: 1.45; color: #f1f5f9; max-height: 145px; overflow-y: auto; white-space: pre-line; }
+    .wave { width: 100%; height: 24px; margin: 2px 0; }
+    .response-box { background: #0d1829; border: 1px solid #223552; border-radius: 10px; padding: 9px 11px; font-size: 13px; line-height: 1.45; color: #f1f5f9; max-height: 140px; overflow-y: auto; white-space: pre-line; }
     .input-row { display: flex; gap: 7px; margin-top: 9px; }
     .input-row input { flex: 1; background: #09111e; border: 1px solid #223552; border-radius: 10px; padding: 10px 11px; color: #f8fafc; font-size: 13.5px; outline: none; }
     .input-row button { background: #22d3ee; color: #04101d; border: none; border-radius: 10px; padding: 0 16px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
@@ -52,6 +52,7 @@
     #studioCanvas { width: 100%; max-height: 220px; object-fit: contain; border-radius: 10px; border: 1px solid #1e2d45; background: #050911; display: none; }
     #visionVideo { width: 100%; max-height: 205px; border-radius: 10px; border: 1px solid #22d3ee; background: #000; object-fit: cover; }
     #videoPreview, #uploadedVideoPreview { width: 100%; max-height: 205px; border-radius: 10px; border: 1px solid #10b981; background: #000; display: none; margin-top: 4px; }
+    #ytFrame { width: 100%; height: 195px; border: 1px solid #22d3ee; border-radius: 10px; background: #000; display: none; }
   </style>
 </head>
 <body>
@@ -59,7 +60,6 @@
   <div class="card topbar">
     <div class="brand"><span class="brand-dot"></span> StonicAI</div>
     <button id="micToggle" class="pill mic-on" onclick="toggleMic()">● Auto Mic ON</button>
-    <button id="screenWatchToggle" class="pill active" onclick="toggleScreenWatch()">📱 Screen Watch: OFF</button>
     <button id="askToggle" class="pill active" onclick="toggleProactiveAsk()">💬 Auto Sawal ON</button>
     <button class="pill active" onclick="setApiKey()">🔑 Key</button>
   </div>
@@ -81,16 +81,39 @@
 
   <div class="card">
     <div class="tabs">
+      <span class="pill mic-on" onclick="togglePanel('ytPanel')">🎵 YouTube Live</span>
+      <span class="pill active" onclick="handleCommand('tiktok kholo')">🎬 TikTok</span>
+      <span class="pill active" onclick="handleCommand('facebook kholo')">📘 Facebook</span>
+      <span class="pill active" onclick="handleCommand('instagram kholo')">📸 Instagram</span>
+      <span class="pill mic-on" onclick="handleCommand('whatsapp kholo')">💬 WhatsApp</span>
+      <span class="pill" onclick="handleCommand('daraz seller center kholo')">🛍 Daraz</span>
       <span class="pill active" id="ayoumeTabBtn" onclick="togglePanel('ayoumePanel')">🎙 Ayoume Auto</span>
       <span class="pill" onclick="openVisionCamera()">👁 Camera Jaiza</span>
       <span class="pill" onclick="togglePanel('studioPanel')">👗 Kapra & Video</span>
       <span class="pill" onclick="togglePanel('ledgerPanel')">📊 Hisab Kitab</span>
       <span class="pill" onclick="togglePanel('routinePanel')">⏰ Khana & Control</span>
       <span class="pill" onclick="togglePanel('bookPanel')">📖 Book Suno</span>
-      <span class="pill" onclick="handleCommand('daraz seller center kholo')">🛍 Daraz</span>
       <span class="pill" onclick="showMemories()">🧠 Yaadein</span>
     </div>
 
+    <!-- YOUTUBE LIVE AUTO-PLAY SONG PANEL -->
+    <div class="sub-panel" id="ytPanel">
+      <div style="font-size:12px; color:#6ee7b7; font-weight:700;">🎵 YouTube Song / Live Auto-Play:</div>
+      <div class="panel-row">
+        <input type="text" id="ytQueryInput" placeholder="Song, Naat, ya Live Radio ka naam likhein..." style="flex:1; min-width:140px;" onkeydown="if(event.key==='Enter') playYouTubeSong()" />
+        <button class="pill mic-on" onclick="playYouTubeSong()">▶ Play</button>
+        <button class="pill angry" onclick="stopYouTubeSong()">⏹ Stop</button>
+      </div>
+      <div class="panel-row">
+        <button class="pill" onclick="playYouTubeSong('bollywood romantic hits live radio')">💖 Romantic Live</button>
+        <button class="pill" onclick="playYouTubeSong('punjabi hits songs jukebox')">🔥 Punjabi Hits</button>
+        <button class="pill" onclick="playYouTubeSong('lofi chill beats live stream')">🎧 Lofi Live</button>
+        <button class="pill active" onclick="openYouTubeExternal()">↗ YouTube App</button>
+      </div>
+      <iframe id="ytFrame" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+    </div>
+
+    <!-- AYOUME AUTO REPLY PANEL -->
     <div class="sub-panel" id="ayoumePanel">
       <div style="font-size:12px; color:#6ee7b7; font-weight:700;">🎙 Ayoume App Auto-Reply:</div>
       <div class="panel-row">
@@ -102,6 +125,7 @@
       </div>
     </div>
 
+    <!-- LIVE CAMERA VISION & JAIZA PANEL -->
     <div class="sub-panel" id="visionPanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">👁 Live Camera Eye:</div>
       <video id="visionVideo" autoplay playsinline muted></video>
@@ -113,6 +137,7 @@
       </div>
     </div>
 
+    <!-- KAPRA ANALYZER, AI PIC, EDIT & PHOTO/VIDEO UPLOAD STUDIO -->
     <div class="sub-panel" id="studioPanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">👗 Kapra Info, AI Pic & Photo/Video Studio (AKR COLLECTION):</div>
       <div class="panel-row">
@@ -143,6 +168,7 @@
       <a id="videoDownloadLink" style="display:none; font-size:12px; color:#6ee7b7;" download="StonicAI_Video.webm">⬇ Video Download Karein</a>
     </div>
 
+    <!-- HISAB KITAB -->
     <div class="sub-panel" id="ledgerPanel">
       <div style="font-size:12px; color:#6ee7b7; font-weight:700;">📊 Sale & Purchase Hisab Kitab (PKR):</div>
       <div class="panel-row">
@@ -161,6 +187,7 @@
       </div>
     </div>
 
+    <!-- KHANA & REST -->
     <div class="sub-panel" id="routinePanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">⏰ Khana, Rest & Device Control:</div>
       <div class="panel-row">
@@ -170,12 +197,13 @@
         <button class="pill mic-on" onclick="saveRoutineTimes()">💾 Save</button>
       </div>
       <div class="panel-row">
-        <input type="text" id="bridgeUrl" placeholder="Laptop Bridge URL (optional, e.g. http://127.0.0.1:5055)" style="flex:1;" />
+        <input type="text" id="bridgeUrl" placeholder="Laptop Bridge URL (optional)" style="flex:1;" />
         <button class="pill active" onclick="saveBridgeUrl()">🔗 Bridge</button>
         <button class="pill angry" onclick="requestDevicePowerOff()">⚡ Sleep / Off</button>
       </div>
     </div>
 
+    <!-- BOOK READER -->
     <div class="sub-panel" id="bookPanel">
       <div style="font-size:12px; color:#7dd3fc; font-weight:600;">📖 Kitab / Notes:</div>
       <input type="file" id="bookFile" accept=".txt,.md,.csv" onchange="loadBookFile(event)" style="font-size:11.5px; color:#94a3b8;" />
@@ -187,7 +215,7 @@
     </div>
 
     <div class="hub-screen">
-      <div class="hub-label" id="hubLabel">STONIC AI v24 FULL</div>
+      <div class="hub-label" id="hubLabel">STONIC AI v26 FULL</div>
       <svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none">
         <path d="M0,20 Q35,2 70,20 T140,20 T210,20 T280,20 T300,20" fill="none" stroke="#22d3ee" stroke-width="2.5" />
       </svg>
@@ -197,7 +225,7 @@
     </div>
 
     <div class="input-row">
-      <input type="text" id="cmdInput" placeholder="Koi bhi command, sale/purchase entry, ya baat likhein..." onkeydown="if(event.key==='Enter') submitInput()" />
+      <input type="text" id="cmdInput" placeholder="Song ka naam, app kholne ka hukam, ya baat likhein..." onkeydown="if(event.key==='Enter') submitInput()" />
       <button onclick="submitInput()">Ask</button>
     </div>
   </div>
@@ -205,8 +233,7 @@
 <script>
   window.autoMic = true;
   window.isSpeaking = false;
-  let screenWatchActive = false;
-  let lastScreenWatchTime = 0;
+  let lastYtQuery = "trending hindi punjabi songs live";
   let proactiveAskEnabled = true;
   let lastActivityTime = Date.now();
   let workloadTimestamps = [];
@@ -223,58 +250,40 @@
   let bookChunks = [], bookIndex = 0, readingBook = false;
 
   // ==========================================
-  // NATIVE ANDROID SCREEN WATCH HOOK
+  // YOUTUBE LIVE / SONG AUTO-PLAY ENGINE
   // ==========================================
-  function toggleScreenWatch() {
-    const btn = document.getElementById("screenWatchToggle");
-    if (!screenWatchActive) {
-      if (window.ScreenWatch && window.ScreenWatch.startScreenWatch) {
-        window.ScreenWatch.startScreenWatch("AKR/Mobile");
-        screenWatchActive = true;
-        btn.className = "pill mic-on";
-        btn.innerText = "📱 Screen Watch: ON";
-        speak("Screen watch shuru kar diya hai Shahzada, ab aapka kaam dekhti rahoongi.", "love");
-      } else {
-        speak("Screen watch ke liye Android APK mein ScreenWatch bridge zaroori hai Shahzada.", "sad");
-      }
+  function playYouTubeSong(customQuery) {
+    const inputEl = document.getElementById("ytQueryInput");
+    const q = (customQuery || inputEl.value || lastYtQuery).trim();
+    lastYtQuery = q;
+    inputEl.value = q;
+
+    document.querySelectorAll(".sub-panel").forEach(p => p.classList.remove("open"));
+    document.getElementById("ytPanel").classList.add("open");
+
+    const frame = document.getElementById("ytFrame");
+    const ytIdMatch = q.match(/(?:v=|youtu\.be\/|live\/)([a-zA-Z0-9_-]{11})/);
+    if (ytIdMatch) {
+      frame.src = "https://www.youtube.com/embed/" + ytIdMatch[1] + "?autoplay=1&playsinline=1&rel=0";
     } else {
-      if (window.ScreenWatch && window.ScreenWatch.stopScreenWatch) window.ScreenWatch.stopScreenWatch();
-      screenWatchActive = false;
-      btn.className = "pill active";
-      btn.innerText = "📱 Screen Watch: OFF";
-      speak("Screen watch band kar diya hai.", "love");
+      frame.src = "https://www.youtube.com/embed?listType=search&list=" + encodeURIComponent(q) + "&autoplay=1&playsinline=1";
     }
+    frame.style.display = "block";
+    document.getElementById("responseBox").innerText = "🎵 YouTube par chal raha hai: " + q;
+    document.getElementById("statusText").innerText = "Music Playing...";
   }
 
-  window.onScreenFrame = async function(base64Jpeg, appLabel = "") {
-    const now = Date.now();
-    if (!base64Jpeg || window.isSpeaking || now - lastScreenWatchTime < 15000) return;
-    lastScreenWatchTime = now;
-    try {
-      const res = await fetch("https://text.pollinations.ai/openai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "openai",
-          max_tokens: 90,
-          messages: [{
-            role: "user",
-            content: [
-              { type: "text", text: "Roman Urdu only. User is in " + (appLabel || "an app") + ". Tell in 1 short line if this screen looks right or has a mistake/warning." },
-              { type: "image_url", image_url: { url: "data:image/jpeg;base64," + base64Jpeg } }
-            ]
-          }]
-        })
-      });
-      const d = await res.json();
-      const reply = d?.choices?.[0]?.message?.content;
-      if (reply && !/Free limit reached|pollinations\.ai/i.test(reply)) {
-        const clean = reply.replace(/\*/g, "").trim();
-        const isBad = /ghalat|mistake|error|warning|issue|problem/i.test(clean);
-        speak(clean, isBad ? "angry" : "love");
-      }
-    } catch (e) {}
-  };
+  function stopYouTubeSong() {
+    const frame = document.getElementById("ytFrame");
+    frame.src = "about:blank";
+    frame.style.display = "none";
+    speak("YouTube song band kar diya hai Shahzada.", "love");
+  }
+
+  function openYouTubeExternal() {
+    const q = (document.getElementById("ytQueryInput").value || lastYtQuery).trim();
+    window.open("https://m.youtube.com/results?search_query=" + encodeURIComponent(q), "_blank");
+  }
 
   // ==========================================
   // GLOWING CYAN HOLOGRAM SILHOUETTE AVATAR
@@ -380,7 +389,7 @@
 
   const idlePrompts = [
     "Shahzada, aap free kyun baithe hain? AKR COLLECTION ka koi kaam kar lein.",
-    "Aaj ka hisab-kitab check karna hai ya rest karna hai Shahzada?"
+    "Aaj ka hisab-kitab check karna hai ya koi song sunna hai Shahzada?"
   ];
   let idleIdx = 0;
   function toggleProactiveAsk() {
@@ -510,10 +519,27 @@
     if (window.AndroidInterface?.speakReal) { window.AndroidInterface.speakReal(clean); setTimeout(() => finishSpeaking(cb), 2500); } else setTimeout(() => finishSpeaking(cb), 2500);
   }
 
+  // ==========================================
+  // SOCIAL & BUSINESS APPS LAUNCHER
+  // ==========================================
   function openMobileApp(raw) {
     const n = (raw || "").toLowerCase();
-    if (n.includes("daraz")) { if (window.AndroidInterface?.openApp && window.AndroidInterface.openApp("com.daraz.seller")) return "Daraz Seller"; window.open("https://sellercenter.daraz.pk/", "_blank"); return "Daraz Seller"; }
-    if (n.includes("ayoume") && window.AndroidInterface?.openAppByName) { window.AndroidInterface.openAppByName("ayoume"); return "Ayoume"; }
+    const apps = [
+      { keys: ["tiktok", "ٹک ٹاک"], pkg: "com.zhiliaoapp.musically", url: "https://www.tiktok.com/", label: "TikTok", search: "tiktok" },
+      { keys: ["facebook", "fb", "فیس بک"], pkg: "com.facebook.katana", url: "https://m.facebook.com/", label: "Facebook", search: "facebook" },
+      { keys: ["instagram", "insta", "انسٹا"], pkg: "com.instagram.android", url: "https://www.instagram.com/", label: "Instagram", search: "instagram" },
+      { keys: ["whatsapp", "واٹس ایپ"], pkg: "com.whatsapp", url: "https://wa.me/", label: "WhatsApp", search: "whatsapp" },
+      { keys: ["youtube", "یوٹیوب"], pkg: "com.google.android.youtube", url: "https://m.youtube.com/", label: "YouTube", search: "youtube" },
+      { keys: ["daraz", "دراز"], pkg: "com.daraz.seller", url: "https://sellercenter.daraz.pk/", label: "Daraz Seller", search: "daraz" },
+      { keys: ["ayoume", "آئی او ایم"], pkg: "", url: "", label: "Ayoume", search: "ayoume" }
+    ];
+    for (const a of apps) {
+      if (a.keys.some(k => n.includes(k))) {
+        if (window.AndroidInterface?.openApp && a.pkg && window.AndroidInterface.openApp(a.pkg)) return a.label;
+        if (window.AndroidInterface?.openAppByName && a.search) { window.AndroidInterface.openAppByName(a.search); return a.label; }
+        if (a.url) { window.open(a.url, "_blank"); return a.label; }
+      }
+    }
     return false;
   }
 
@@ -540,14 +566,26 @@
     lastActivityTime = Date.now(); trackWorkloadAndCheckRest();
     const cmd = (raw || "").trim(); if (!cmd) return;
     const q = cmd.toLowerCase();
+
+    if ((q.includes("gana") || q.includes("song") || q.includes("music")) && (q.includes("band") || q.includes("stop") || q.includes("rok"))) {
+      stopYouTubeSong(); return;
+    }
+    if (q.includes("gana") || q.includes("song") || q.includes("music")) {
+      const cleaned = cmd.replace(/youtube|par|pe|gana|song|music|chalao|play|karo|live/gi, "").trim();
+      playYouTubeSong(cleaned || "trending bollywood punjabi songs live");
+      return;
+    }
+
     const lm = q.match(/\b(sale|purchase|khareed|farokht)\b\s+(\d+)\s*(.*)/i);
     if (lm) { addLedgerEntry((lm[1] === "sale" || lm[1] === "farokht") ? "sale" : "purchase", lm[3] || "Suit", Number(lm[2])); return; }
     if (q.includes("hisab") || q.includes("profit") || q.includes("loss")) { speakLedgerReport(); return; }
     if (q.includes("power off") || q.includes("shut down") || q.includes("sleep")) { requestDevicePowerOff(); return; }
-    if (q.includes("screen watch")) { toggleScreenWatch(); return; }
     if (q.includes("kapra")) { togglePanel("studioPanel"); analyzeFabricPhoto(); return; }
     if (q.includes("ayoume auto")) { startAyoumeAutoMode(); return; }
-    if (q.includes("kholo") || q.includes("open")) { const app = openMobileApp(cmd); if (app) { speak(app + " khol rahi hoon.", "love"); return; } }
+    if (q.includes("kholo") || q.includes("open") || ["tiktok", "facebook", "instagram", "whatsapp", "youtube", "daraz"].includes(q)) {
+      const app = openMobileApp(cmd);
+      if (app) { speak(app + " khol rahi hoon Shahzada.", "love"); return; }
+    }
     askRealAI(cmd);
   }
 
